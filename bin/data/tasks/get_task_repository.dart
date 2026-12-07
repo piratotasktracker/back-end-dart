@@ -20,20 +20,7 @@ class GetTaskRepository extends IRepository<DBConnection, String>{
     Request? params,
     required bool isBypassed,
   }) async {
-    final taskRaw = await connection.tasks.findOne(where.eq('_id', ObjectId.fromHexString(credentials)));
-    if (taskRaw == null) {
-      throw NotFoundException();
-    }
-    final task = TaskDBMongo.fromJson(taskRaw);
-    final userId = params?.context['userId'] as String?;
-    if (!isBypassed && task.createdById != userId && task.assigneeId != userId) {
-      final project = await connection.projects.findOne(where
-          .eq('_id', ObjectId.fromHexString(task.projectId))
-          .oneFrom('teamMembers', [userId]));
-      if (project == null) {
-        throw NotFoundException();
-      }
-    }
+    final task = await visibleTask(connection, credentials, params?.context['userId'] as String?, all: isBypassed);
     final linkedTasksRaw = task.linkedTasks.isEmpty
         ? const <Map<String, dynamic>>[]
         : await connection.tasks.find(where.oneFrom('_id', task.linkedTasks.map(ObjectId.fromHexString).toList())).toList();

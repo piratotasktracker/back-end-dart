@@ -66,6 +66,14 @@ CREATE TABLE project_team_members (
   PRIMARY KEY (project_id, user_id)
 );
 
+CREATE TABLE comments (
+  id BIGSERIAL PRIMARY KEY,
+  task_id INT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  author_id INT REFERENCES users(id) ON DELETE SET NULL,
+  text TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Append-only feed. task_id has no foreign key and details keeps a snapshot
 -- of names, so events outlive deleted tasks.
 CREATE TABLE activities (
@@ -83,3 +91,4 @@ CREATE INDEX tasks_assignee_id_idx ON tasks (assignee_id);
 CREATE INDEX tasks_created_by_id_idx ON tasks (created_by_id);
 CREATE INDEX project_team_members_user_id_idx ON project_team_members (user_id);
 CREATE INDEX activities_project_id_id_idx ON activities (project_id, id DESC);
+CREATE INDEX comments_task_id_id_idx ON comments (task_id, id);

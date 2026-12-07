@@ -653,11 +653,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "v0.2.0"
-      resolved-ref: b6b53e5138808c46564f6a3d9f78f1db8f37efa1
+      ref: "v0.3.0"
+      resolved-ref: b5a436fa8c475340c260e7c83ee0fd86c9e420e1
       url: "https://github.com/piratotasktracker/shared-dart.git"
     source: git
-    version: "0.2.0"
+    version: "0.3.0"
   term_glyph:
     dependency: transitive
     description:

@@ -19,6 +19,7 @@ class MongoConnection extends DBConnection<Db>{
     db = Db(connectionString);
     await db.open();
     await activities.createIndex(keys: {'projectId': 1, '_id': -1});
+    await comments.createIndex(keys: {'taskId': 1, '_id': 1});
   }
 
   @override
@@ -35,6 +36,8 @@ class MongoConnection extends DBConnection<Db>{
   DbCollection get roles => db.collection(_Collection.roles);
 
   DbCollection get activities => db.collection(_Collection.activities);
+
+  DbCollection get comments => db.collection(_Collection.comments);
   
 }
 
@@ -73,4 +76,5 @@ class _Collection{
   static const String tasks = "tasks";
   static const String roles = "roles";
   static const String activities = "activities";
+  static const String comments = "comments";
 }

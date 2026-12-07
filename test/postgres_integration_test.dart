@@ -262,6 +262,41 @@ void main() {
     expect((await call('GET', '/activity', token: outsiderToken)).$2, isEmpty);
   });
 
+  test('task comments', () async {
+    final (_, mine) = await call('GET', '/tasks/me', token: memberToken);
+    final task = mine.firstWhere((t) => t['name'] == 'Return')['id'] as String;
+    final path = '/tasks/$task/comments';
+
+    final (status, comment) = await call('POST', path, token: memberToken, body: {'text': 'Done, please review'});
+    expect(status, 200, reason: '$comment');
+    expect(comment['text'], 'Done, please review');
+    expect(comment['taskId'], task);
+    expect(comment['author']['id'], memberId);
+
+    expect((await call('POST', path, token: memberToken, body: {'text': '  '})).$1, 400);
+    expect((await call('POST', path, token: memberToken, body: {'text': 'x' * 5001})).$1, 400);
+    expect((await call('POST', path, token: outsiderToken, body: {'text': 'hi'})).$1, 404);
+    expect((await call('GET', path, token: outsiderToken)).$1, 404);
+    expect((await call('GET', '/tasks/999999/comments', token: adminToken)).$1, 404);
+
+    final (_, adminComment) = await call('POST', path, token: adminToken, body: {'text': 'Looks good'});
+    final (listStatus, list) = await call('GET', path, token: memberToken);
+    expect(listStatus, 200);
+    expect([for (final c in list) c['text']], ['Done, please review', 'Looks good']);
+
+    final (_, feed) = await call('GET', '/projects/$projectId/activity?limit=2', token: memberToken);
+    expect([for (final a in feed) a['type']], ['comment_added', 'comment_added']);
+    expect(feed[1]['details'], {'taskName': 'Return', 'commentId': comment['id'], 'text': 'Done, please review'});
+
+    expect((await call('DELETE', '$path/${adminComment['id']}', token: memberToken)).$1, 403);
+    expect((await call('DELETE', '$path/${comment['id']}', token: memberToken)).$1, 200);
+    expect((await call('DELETE', '$path/${comment['id']}', token: memberToken)).$1, 404);
+    expect((await call('DELETE', '$path/${adminComment['id']}', token: adminToken)).$1, 200);
+    expect((await call('GET', path, token: memberToken)).$2, isEmpty);
+    final (_, after) = await call('GET', '/projects/$projectId/activity', token: memberToken);
+    expect([for (final a in after) a['type']], isNot(contains('comment_added')));
+  });
+
   test('adding team members is recorded and opens the feed', () async {
     final (_, outsider) = await call('GET', '/me', token: outsiderToken);
     final (status, _) = await call('PUT', '/projects/$projectId', token: adminToken, body: {

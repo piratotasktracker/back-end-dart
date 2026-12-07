@@ -17,6 +17,7 @@ const _scenarios = <String, Map<String, int>>{
   },
   'read': {'GET /me': 30, 'GET /projects': 30, 'GET /tasks/me': 40},
   'activity': {'GET /activity': 70, 'GET /projects/:id/activity': 30},
+  'comments': {'GET /tasks/:id/comments': 70, 'POST /tasks/:id/comments': 30},
   'login': {'POST /login': 100},
 };
 
@@ -121,6 +122,7 @@ class _VirtualUser {
   String? _token;
   String? _userId;
   List<String> _projectIds = const [];
+  List<String> _taskIds = const [];
 
   Future<void> run(DateTime measureFrom, DateTime end, _Samples samples) async {
     final operations = _scenarios[config.scenario]!;
@@ -159,6 +161,8 @@ class _VirtualUser {
     _projectIds = [
       for (final project in json.decode(projects) as List<dynamic>) (project as Map<String, dynamic>)['id'] as String,
     ];
+    final (_, tasks) = await _request('GET', '/tasks/me');
+    _taskIds = [for (final task in json.decode(tasks) as List<dynamic>) (task as Map<String, dynamic>)['id'] as String];
   }
 
   String _pick(Map<String, int> operations, int totalWeight) {
@@ -170,6 +174,8 @@ class _VirtualUser {
     return operations.keys.last;
   }
 
+  String? get _randomTask => _taskIds.isEmpty ? null : _taskIds[_random.nextInt(_taskIds.length)];
+
   String? get _randomProject => _projectIds.isEmpty ? null : _projectIds[_random.nextInt(_projectIds.length)];
 
   Future<int> _execute(String operation) async {
@@ -179,6 +185,8 @@ class _VirtualUser {
       'GET /tasks/me' => await _request('GET', '/tasks/me'),
       'GET /projects/:id/tasks' => await _request('GET', '/projects/$_randomProject/tasks/'),
       'GET /activity' => await _request('GET', '/activity'),
+      'GET /tasks/:id/comments' => await _request('GET', '/tasks/$_randomTask/comments'),
+      'POST /tasks/:id/comments' => await _request('POST', '/tasks/$_randomTask/comments', body: {'text': 'Load comment'}),
       'GET /projects/:id/activity' => await _request('GET', '/projects/$_randomProject/activity'),
       'POST /tasks' => await _request('POST', '/tasks', body: {
           'name': 'Load task',

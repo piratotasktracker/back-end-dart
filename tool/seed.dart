@@ -65,7 +65,7 @@ Future<void> _seedMongo(String uri, int userCount, int projectCount, int tasksPe
   await db.open();
   try {
     if (reset) {
-      for (final name in ['users', 'roles', 'projects', 'tasks', 'activities']) {
+      for (final name in ['users', 'roles', 'projects', 'tasks', 'activities', 'comments']) {
         await db.collection(name).deleteMany(<String, Object>{});
       }
     }
@@ -126,6 +126,20 @@ Future<void> _seedMongo(String uri, int userCount, int projectCount, int tasksPe
       await tasks.insertMany(taskDocs);
     }
 
+    final commentIds = {for (final task in taskDocs) task['_id']: ObjectId()};
+    if (taskDocs.isNotEmpty) {
+      await db.collection('comments').insertMany([
+        for (final task in taskDocs)
+          {
+            '_id': commentIds[task['_id']],
+            'taskId': (task['_id'] as ObjectId).oid,
+            'authorId': task['assigneeId'],
+            'text': 'Seeded comment',
+            'created_at': now,
+          },
+      ]);
+    }
+
     Map<String, Object?> activity(String type, String projectId, String? taskId, Map<String, Object?> details) => {
           'type': type,
           'projectId': projectId,
@@ -146,6 +160,11 @@ Future<void> _seedMongo(String uri, int userCount, int projectCount, int tasksPe
             'toId': loadIds[u].oid,
             'to': 'Load User $u',
           }),
+          activity('comment_added', task['projectId'] as String, (task['_id'] as ObjectId).oid, {
+            'taskName': task['name'],
+            'commentId': (commentIds[task['_id']]!).oid,
+            'text': 'Seeded comment',
+          }),
         ],
     ]);
 
@@ -164,7 +183,7 @@ Future<void> _seedPostgres(String uri, int userCount, int projectCount, int task
     if (reset) {
       await sql(
         pool,
-        'TRUNCATE activities, task_linked_tasks, tasks, project_team_members, projects, users, roles RESTART IDENTITY CASCADE',
+        'TRUNCATE comments, activities, task_linked_tasks, tasks, project_team_members, projects, users, roles RESTART IDENTITY CASCADE',
       );
     }
     if ((await sql(pool, 'SELECT 1 FROM users WHERE email = @email', {'email': adminEmail})).isNotEmpty) {
@@ -249,6 +268,16 @@ Future<void> _seedPostgres(String uri, int userCount, int projectCount, int task
         'FROM tasks t JOIN users u ON u.id = t.assignee_id '
         "CROSS JOIN (VALUES ('task_created'), ('task_assigned')) e(type) "
         'ORDER BY t.id, e.type DESC',
+      );
+      await sql(
+        tx,
+        'WITH c AS ('
+        "  INSERT INTO comments (task_id, author_id, text) SELECT id, assignee_id, 'Seeded comment' FROM tasks ORDER BY id "
+        '  RETURNING id, task_id'
+        ') INSERT INTO activities (project_id, task_id, actor_id, type, details) '
+        "SELECT t.project_id, t.id, t.assignee_id, 'comment_added', "
+        "  jsonb_build_object('taskName', t.name, 'commentId', c.id::text, 'text', 'Seeded comment') "
+        'FROM c JOIN tasks t ON t.id = c.task_id ORDER BY c.id',
       );
       return inserted.affectedRows;
     });

@@ -5,6 +5,9 @@ import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../endpoints/activity/get_activity.dart';
 import '../endpoints/auth/login.dart';
 import '../endpoints/auth/sign_up.dart';
+import '../endpoints/comments/create_comment.dart';
+import '../endpoints/comments/delete_comment.dart';
+import '../endpoints/comments/get_comments.dart';
 import '../endpoints/projects/create_project.dart';
 import '../endpoints/projects/delete_project.dart';
 import '../endpoints/projects/get_project.dart';
@@ -90,6 +93,14 @@ class AppRouter{
       .addHandler(UpdateTask().handler(connection: connection)));
     router.delete(ApiRoutes.task, authorizedPipeline
       .addHandler(DeleteTask().handler(connection: connection)));
+
+    //comments
+    router.get(ApiRoutes.taskComments, authorizedPipeline
+      .addHandler(GetComments().handler(connection: connection)));
+    router.post(ApiRoutes.taskComments, authorizedPipeline
+      .addHandler(CreateComment().handler(connection: connection)));
+    router.delete(ApiRoutes.taskComment, authorizedPipeline
+      .addHandler(DeleteComment().handler(connection: connection)));
 
     //activity
     router.get(ApiRoutes.activity, authorizedPipeline
