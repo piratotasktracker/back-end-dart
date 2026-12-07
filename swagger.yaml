@@ -115,6 +115,8 @@ components:
           type: array
         createdById:
           type: string
+          readOnly: true
+          description: Ignored on input; taken from the access token.
         assigneeId:
           type: string
         projectId:

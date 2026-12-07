@@ -7,9 +7,9 @@ part of 'result_models.dart';
 // **************************************************************************
 
 ErrorMessage _$ErrorMessageFromJson(Map<String, dynamic> json) => ErrorMessage(
-      result: json['result'] as String,
-      statusCode: (json['statusCode'] as num).toInt(),
-    );
+  result: json['result'] as String,
+  statusCode: (json['statusCode'] as num).toInt(),
+);
 
 Map<String, dynamic> _$ErrorMessageToJson(ErrorMessage instance) =>
     <String, dynamic>{

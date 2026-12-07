@@ -18,7 +18,6 @@ class GetProjectsRepository extends IRepository<DBConnection, void>{
     Request? params,
     required bool isBypassed,
   }) async{
-    print(params.runtimeType);
     if(params != null){
       final String? userId = params.context["userId"] as String?;
       final List<Map<String, dynamic>> projectsRaw;

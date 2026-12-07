@@ -9,16 +9,8 @@ import '../../utils/permission_level.dart';
 class GetRoles implements IHandler{
   @override
   Future<Response> rootHandler(Request req, DBConnection connection) async{
-    try{
-      final result = await repository.interact(connection: connection, credentials: null, params: req, isBypassed: true);
-      return Response.ok(result.$2);
-    } catch(e){
-      if(e is Exception){
-        rethrow;
-      }else{
-        throw Exception();
-      }
-    }
+    final result = await repository.interact(connection: connection, credentials: null, params: req, isBypassed: true);
+    return Response.ok(result.$2);
   }
 
   @override

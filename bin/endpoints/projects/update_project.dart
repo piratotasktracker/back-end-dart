@@ -1,6 +1,6 @@
-import 'dart:convert';
-
 import 'package:shelf/shelf.dart';
+
+import '../../utils/request_body.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import '../../data/projects/update_project_repository.dart';
@@ -18,23 +18,15 @@ class UpdateProject with PermissionCheckMixin implements IPostHandler{
 
   @override
   Future<Response> rootHandler(Request req, DBConnection connection) async{
-    try{
-      final bool isBypassed = await checkPermissions(permissionsList: permissionsList, connection: connection, params: req);
-      final id = req.params['id'];
-      if (id == null) {
-        throw NotFoundException();
-      }
-      final credentials = ProjectRequest.fromJson(json.decode(await req.readAsString()));
-      validator.validate(credentials);
-      final result = await repository.interact(connection: connection, credentials: credentials, params: req, isBypassed: isBypassed);
-      return Response.ok(result.$2);
-    } catch(e){
-      if(e is Exception){
-        rethrow;
-      }else{
-        throw Exception();
-      }
+    final bool isBypassed = await checkPermissions(permissionsList: permissionsList, connection: connection, params: req);
+    final id = req.params['id'];
+    if (id == null) {
+      throw NotFoundException();
     }
+    final credentials = await readJson(req, ProjectRequest.fromJson);
+    validator.validate(credentials);
+    final result = await repository.interact(connection: connection, credentials: credentials, params: req, isBypassed: isBypassed);
+    return Response.ok(result.$2);
   }
 
   @override

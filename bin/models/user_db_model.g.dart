@@ -7,13 +7,13 @@ part of 'user_db_model.dart';
 // **************************************************************************
 
 UserDBMongo _$UserDBMongoFromJson(Map<String, dynamic> json) => UserDBMongo(
-      avatar: json['avatar'] as String?,
-      id: const ObjectIdConverter().fromJson(json['_id'] as ObjectId),
-      email: json['email'] as String,
-      fullName: json['full_name'] as String,
-      password: json['password'] as String,
-      roleId: json['roleId'] as String,
-    );
+  avatar: json['avatar'] as String?,
+  id: const ObjectIdConverter().fromJson(json['_id'] as ObjectId),
+  email: json['email'] as String,
+  fullName: json['full_name'] as String,
+  password: json['password'] as String,
+  roleId: json['roleId'] as String,
+);
 
 Map<String, dynamic> _$UserDBMongoToJson(UserDBMongo instance) =>
     <String, dynamic>{
@@ -46,12 +46,12 @@ Map<String, dynamic> _$UserDBPostgreToJson(UserDBPostgre instance) =>
     };
 
 UserResponse _$UserResponseFromJson(Map<String, dynamic> json) => UserResponse(
-      avatar: json['avatar'] as String?,
-      id: json['id'] as String,
-      email: json['email'] as String,
-      fullName: json['full_name'] as String,
-      roleId: json['roleId'] as String,
-    );
+  avatar: json['avatar'] as String?,
+  id: json['id'] as String,
+  email: json['email'] as String,
+  fullName: json['full_name'] as String,
+  roleId: json['roleId'] as String,
+);
 
 Map<String, dynamic> _$UserResponseToJson(UserResponse instance) =>
     <String, dynamic>{

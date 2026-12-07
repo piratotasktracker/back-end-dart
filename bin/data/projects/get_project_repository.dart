@@ -23,7 +23,6 @@ class GetProjectRepository extends IRepository<DBConnection, void>{
       final id = params.params['id'];
       final String? userId = params.context["userId"] as String?;
       final Map<String, dynamic>? projectRaw;
-      print(isBypassed);
       if(isBypassed){
         projectRaw = await connection.projects.findOne(where
           .eq('_id', ObjectId.fromHexString(id??''))

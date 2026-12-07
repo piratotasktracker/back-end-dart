@@ -1,7 +1,6 @@
-import 'dart:convert';
-
 import 'package:shelf/shelf.dart';
 
+import '../../utils/request_body.dart';
 import '../../data/auth/sign_up_repository.dart';
 import '../../data/repository_interface.dart';
 import '../../models/sign_up_model.dart';
@@ -15,18 +14,10 @@ import '../../utils/permission_level.dart';
 class SignUp with PermissionCheckMixin implements IPostHandler{
   @override
   Future<Response> rootHandler(Request req, DBConnection connection) async{
-    try{
-      final signUpRequest = SignUpModel.fromJson(json.decode(await req.readAsString()));
-      validator.validate(signUpRequest);
-      final result = await repository.interact(connection: connection, credentials: signUpRequest, params: req, isBypassed: false);
-      return Response.ok(result.$2);
-    } catch(e){
-      if(e is Exception){
-        rethrow;
-      }else{
-        throw Exception();
-      }
-    }
+    final signUpRequest = await readJson(req, SignUpModel.fromJson);
+    validator.validate(signUpRequest);
+    final result = await repository.interact(connection: connection, credentials: signUpRequest, params: req, isBypassed: false);
+    return Response.ok(result.$2);
   }
 
   @override

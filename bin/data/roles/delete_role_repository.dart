@@ -6,6 +6,7 @@ import 'package:shelf/shelf.dart';
 import '../../db_connection.dart';
 import '../../models/result_models.dart';
 import '../../utils/error_handler.dart';
+import '../../utils/role_cache.dart';
 import '../repository_interface.dart';
 
 class DeleteRoleRepository extends IRepository<DBConnection, String>{
@@ -17,7 +18,7 @@ class DeleteRoleRepository extends IRepository<DBConnection, String>{
     Request? params,
     required bool isBypassed,
   }) async{
-    final role = await connection.tasks.findOne(where
+    final role = await connection.roles.findOne(where
       .eq('_id', ObjectId.fromHexString(credentials))
     );
     if(role == null){
@@ -26,6 +27,7 @@ class DeleteRoleRepository extends IRepository<DBConnection, String>{
     final result = await connection.roles.deleteOne(where.eq('_id', ObjectId.fromHexString(credentials)));
     
     if(result.isSuccess){
+      RoleCache.instance.invalidate(credentials);
       return (true, json.encode(SuccessMessage(result: 'Role deleted successfully', statusCode: 200).toJson()));
     }else{
       throw FormatException();

@@ -7,12 +7,12 @@ part of 'sign_up_model.dart';
 // **************************************************************************
 
 SignUpModel _$SignUpModelFromJson(Map<String, dynamic> json) => SignUpModel(
-      avatar: json['avatar'] as String?,
-      email: json['email'] as String,
-      full_name: json['full_name'] as String?,
-      password: json['password'] as String,
-      roleId: json['roleId'] as String?,
-    );
+  avatar: json['avatar'] as String?,
+  email: json['email'] as String,
+  full_name: json['full_name'] as String?,
+  password: json['password'] as String,
+  roleId: json['roleId'] as String?,
+);
 
 Map<String, dynamic> _$SignUpModelToJson(SignUpModel instance) =>
     <String, dynamic>{

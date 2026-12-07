@@ -24,6 +24,7 @@ import '../endpoints/users/get_users.dart';
 import '../middlewares/check_authorization.dart';
 import '../db_connection.dart';
 import '../middlewares/error_middleware.dart';
+import '../utils/jwt_provider.dart';
 
 class CheckIfAlive{
 
@@ -39,15 +40,17 @@ class CheckIfAlive{
 class AppRouter{
 
   AppRouter({
-    required this.connection
+    required this.connection,
+    required this.jwt,
   });
   final DBConnection connection;
+  final JwtProvider jwt;
 
   final router = Router();
 
   void initialize(){
 
-    final authorizedPipeline = Pipeline().addMiddleware(checkAuthorization()).addMiddleware(errorHandlingMiddleware());
+    final authorizedPipeline = Pipeline().addMiddleware(checkAuthorization(jwt)).addMiddleware(errorHandlingMiddleware());
     final unauthorizedPipeline = Pipeline().addMiddleware(errorHandlingMiddleware());
 
     //<protected>
@@ -100,7 +103,7 @@ class AppRouter{
     router.get(_AppRoutes.checkAlive, unauthorizedPipeline.addHandler(CheckIfAlive.handler(connection: connection)));
     router.get(_AppRoutes.roles, unauthorizedPipeline
       .addHandler(GetRoles().handler(connection: connection)));
-    router.post(_AppRoutes.login, unauthorizedPipeline.addHandler(Login().handler(connection: connection)));
+    router.post(_AppRoutes.login, unauthorizedPipeline.addHandler(Login(jwt).handler(connection: connection)));
     router.post(_AppRoutes.signUp, unauthorizedPipeline.addHandler(SignUp().handler(connection: connection)));
 
     //</public>

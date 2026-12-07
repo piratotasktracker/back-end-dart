@@ -5,71 +5,63 @@ import '../db_connection.dart';
 import '../models/role_model.dart';
 import 'error_handler.dart';
 import 'permission_level.dart';
+import 'role_cache.dart';
 
 mixin PermissionCheckMixin {
+  /// Throws [UnauthorizedException] when the caller's role lacks a permission.
+  /// Returns true for admins, whose queries are not scoped to their own data.
   Future<bool> checkPermissions({
-    required List<ActionPermission> permissionsList, 
+    required List<ActionPermission> permissionsList,
     required DBConnection connection,
-    required Request params
+    required Request params,
   }) async {
-    if(permissionsList.isNotEmpty){
-      if(connection is MongoConnection){
-        final roleRaw = await connection.roles.findOne(where.eq('_id', ObjectId.fromHexString(params.context["roleId"] as String)));
-        if (roleRaw == null) {
-          throw NotFoundException();
-        }
-        final role = RoleMongoModel.fromJson(roleRaw);
-        return _validatePermissions(permissionsList, role);
-      }else if(connection is PostgreConnection){
-        //TODO: Implement for postgre
-        throw UnimplementedError();
-      }
+    if (permissionsList.isEmpty) {
+      return false;
     }
-    return false;
+    final roleId = params.context['roleId'] as String;
+    final role = await RoleCache.instance.get(roleId, () => _loadRole(connection, roleId));
+    if (role == null) {
+      throw const NotFoundException('Role not found');
+    }
+    return validatePermissions(permissionsList, role);
   }
 
-  bool _validatePermissions(List<ActionPermission> permissionsList, IRoleModel role){
-    if(!role.isAdmin){
-      for (var i in permissionsList){
-        switch (i) {
-          case ActionPermission.canCreateProjects:
-            if(!role.canCreateProjects) throw UnauthorizedException('Access forbidden'); 
-          case ActionPermission.canUpdateProjects:
-            if(!role.canUpdateProjects) throw UnauthorizedException('Access forbidden'); 
-          case ActionPermission.canDeleteProjects:
-            if(!role.canDeleteProjects) throw UnauthorizedException('Access forbidden'); 
-          case ActionPermission.canGetProjects:
-            if(!role.canGetProjects) throw UnauthorizedException('Access forbidden'); 
+  Future<IRoleModel?> _loadRole(DBConnection connection, String roleId) async {
+    return switch (connection) {
+      MongoConnection() => await connection.roles
+          .findOne(where.eq('_id', ObjectId.fromHexString(roleId)))
+          .then((raw) => raw == null ? null : RoleMongoModel.fromJson(raw)),
+      _ => throw UnimplementedError(),
+    };
+  }
 
-          case ActionPermission.canCreateTasks:
-            if(!role.canCreateTasks) throw UnauthorizedException('Access forbidden'); 
-          case ActionPermission.canUpdateTasks:
-            if(!role.canUpdateTasks) throw UnauthorizedException('Access forbidden'); 
-          case ActionPermission.canDeleteTasks:
-            if(!role.canDeleteTasks) throw UnauthorizedException('Access forbidden'); 
-          case ActionPermission.canGetTasks:
-            if(!role.canGetTasks) throw UnauthorizedException('Access forbidden'); 
-
-          case ActionPermission.canUpdateUsers:
-            if(!role.canUpdateUsers) throw UnauthorizedException('Access forbidden'); 
-          case ActionPermission.canDeleteUsers:
-            if(!role.canDeleteUsers) throw UnauthorizedException('Access forbidden'); 
-          case ActionPermission.canGetUsers:
-            if(!role.canGetUsers) throw UnauthorizedException('Access forbidden'); 
-
-          case ActionPermission.canCreateRoles:
-            if(!role.canCreateRoles) throw UnauthorizedException('Access forbidden'); 
-          case ActionPermission.canUpdateRoles:
-            if(!role.canUpdateRoles) throw UnauthorizedException('Access forbidden'); 
-          case ActionPermission.canDeleteRoles:
-            if(!role.canDeleteRoles) throw UnauthorizedException('Access forbidden'); 
-          case ActionPermission.canGetRoles:
-            if(!role.canGetRoles) throw UnauthorizedException('Access forbidden'); 
-        } 
-      }
-    }else{
+  bool validatePermissions(List<ActionPermission> permissionsList, IRoleModel role) {
+    if (role.isAdmin) {
       return true;
     }
+    for (final permission in permissionsList) {
+      if (!_isGranted(permission, role)) {
+        throw const UnauthorizedException('Access forbidden');
+      }
+    }
     return false;
   }
+
+  bool _isGranted(ActionPermission permission, IRoleModel role) => switch (permission) {
+        ActionPermission.canCreateProjects => role.canCreateProjects,
+        ActionPermission.canUpdateProjects => role.canUpdateProjects,
+        ActionPermission.canDeleteProjects => role.canDeleteProjects,
+        ActionPermission.canGetProjects => role.canGetProjects,
+        ActionPermission.canCreateTasks => role.canCreateTasks,
+        ActionPermission.canUpdateTasks => role.canUpdateTasks,
+        ActionPermission.canDeleteTasks => role.canDeleteTasks,
+        ActionPermission.canGetTasks => role.canGetTasks,
+        ActionPermission.canUpdateUsers => role.canUpdateUsers,
+        ActionPermission.canDeleteUsers => role.canDeleteUsers,
+        ActionPermission.canGetUsers => role.canGetUsers,
+        ActionPermission.canCreateRoles => role.canCreateRoles,
+        ActionPermission.canUpdateRoles => role.canUpdateRoles,
+        ActionPermission.canDeleteRoles => role.canDeleteRoles,
+        ActionPermission.canGetRoles => role.canGetRoles,
+      };
 }

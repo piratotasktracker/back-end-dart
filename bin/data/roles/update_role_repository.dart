@@ -7,6 +7,7 @@ import 'package:shelf_router/shelf_router.dart';
 import '../../db_connection.dart';
 import '../../models/result_models.dart';
 import '../../models/role_model.dart';
+import '../../utils/role_cache.dart';
 import '../repository_interface.dart';
 
 class UpdateRoleRepository extends IRepository<DBConnection, RoleRequest>{
@@ -20,7 +21,6 @@ class UpdateRoleRepository extends IRepository<DBConnection, RoleRequest>{
   }) async{
     if(params!=null){
       final id = params.params['id'];
-      print(credentials.toJson());
       var modifier = modify;
       credentials.toJson().forEach((key, value) {
         modifier = modifier.set(key, value);
@@ -30,6 +30,7 @@ class UpdateRoleRepository extends IRepository<DBConnection, RoleRequest>{
         modifier,
       );
       if(result.isSuccess){
+        RoleCache.instance.invalidate(id!);
         return (true, json.encode(SuccessMessage(result: 'Role ${credentials.name} updated successfully', statusCode: 200).toJson()));
       }else{
         throw FormatException();  

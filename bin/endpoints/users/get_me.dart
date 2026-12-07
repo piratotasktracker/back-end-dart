@@ -9,17 +9,9 @@ import '../../utils/permission_level.dart';
 class GetMe implements IHandler{
   @override
   Future<Response> rootHandler(Request req, DBConnection connection) async{
-    try{
-      final String userId = req.context["userId"] as String;
-      final result = await repository.interact(connection: connection, credentials: userId, params: req, isBypassed: false);
-      return Response.ok(result.$2);
-    } catch(e){
-      if(e is Exception){
-        rethrow;
-      }else{
-        throw Exception();
-      }
-    }
+    final String userId = req.context["userId"] as String;
+    final result = await repository.interact(connection: connection, credentials: userId, params: req, isBypassed: false);
+    return Response.ok(result.$2);
   }
 
   @override

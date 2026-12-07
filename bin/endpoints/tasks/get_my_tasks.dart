@@ -10,18 +10,9 @@ import '../../utils/permission_level.dart';
 class GetMyTasks with PermissionCheckMixin implements IHandler{
   @override
   Future<Response> rootHandler(Request req, DBConnection connection) async{
-    try{
-      final bool isBypassed = await checkPermissions(permissionsList: permissionsList, connection: connection, params: req);
-      final result = await repository.interact(connection: connection, credentials: null, params: req, isBypassed: isBypassed);
-      return Response.ok(result.$2);
-    } catch(e){
-      print(e.toString());
-      if(e is Exception){
-        rethrow;
-      }else{
-        throw Exception();
-      }
-    }
+    final bool isBypassed = await checkPermissions(permissionsList: permissionsList, connection: connection, params: req);
+    final result = await repository.interact(connection: connection, credentials: null, params: req, isBypassed: isBypassed);
+    return Response.ok(result.$2);
   }
 
   @override

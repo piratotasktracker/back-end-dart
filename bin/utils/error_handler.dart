@@ -1,35 +1,30 @@
 import 'dart:convert';
 
-import 'package:mongo_dart/mongo_dart.dart';
 import 'package:shelf/shelf.dart';
 
 import '../models/result_models.dart';
 
 class ErrorHandler {
-  static Response handle(Exception error) {
-    print(error.toString());
-    if (error is MongoDartError) {
-      return Response.internalServerError(
-        body: json.encode(ErrorMessage(result: 'Database error: $error', statusCode: 500).toJson()),
-      );
-    } else if (error is FormatException) {
-      return Response.badRequest(
-        body: json.encode(ErrorMessage(result: 'BadRequest: ${error.message.isEmpty ? 'wrond format or id' : error.message}', statusCode: 400).toJson()),
-      );
-    } else if (error is UnauthorizedException) {
-      return Response.forbidden(jsonEncode(ErrorMessage(result: error.message, statusCode: 401).toJson()));
-    } else if (error is NotFoundException) {
-      return Response.notFound(jsonEncode(ErrorMessage(result: error.message, statusCode: 404).toJson()));
-    } else if (error is LoginException) {
-      return Response.forbidden(jsonEncode(ErrorMessage(result: error.message, statusCode: 401).toJson()));
-    } else {
-      return Response.internalServerError(
-        body: jsonEncode(ErrorMessage(result: 'Unknown error occurred: $error', statusCode: 500).toJson())
-      );
-    }
+  /// Maps an error to a response. Internal details never reach the client.
+  static Response handle(Object error) {
+    return switch (error) {
+      FormatException(:final message) =>
+        _json(400, 'Bad request: ${message.isEmpty ? 'wrong format or id' : message}'),
+      ArgumentError() => _json(400, 'Bad request: wrong format or id'),
+      LoginException(:final message) => _json(401, message),
+      UnauthorizedException(:final message) => _json(403, message),
+      NotFoundException(:final message) => _json(404, message),
+      UserExistsException(:final message) => _json(409, message),
+      UnimplementedError() => _json(501, 'Not implemented for the configured database'),
+      _ => _json(500, 'Internal server error'),
+    };
   }
-}
 
+  static Response _json(int statusCode, String message) => Response(
+        statusCode,
+        body: jsonEncode(ErrorMessage(result: message, statusCode: statusCode).toJson()),
+      );
+}
 
 class UnauthorizedException implements Exception {
   final String message;

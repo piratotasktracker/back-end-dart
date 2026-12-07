@@ -1,7 +1,6 @@
-import 'dart:convert';
-
 import 'package:shelf/shelf.dart';
 
+import '../../utils/request_body.dart';
 import '../../data/repository_interface.dart';
 import '../../data/tasks/create_task_repository.dart';
 import '../../models/task_model.dart';
@@ -16,19 +15,11 @@ class CreateTask with PermissionCheckMixin implements IPostHandler{
 
   @override
   Future<Response> rootHandler(Request req, DBConnection connection) async{
-    try{
-      final bool isBypassed = await checkPermissions(permissionsList: permissionsList, connection: connection, params: req);
-      final credentials = TaskRequest.fromJson(json.decode(await req.readAsString()));
-      validator.validate(credentials);
-      final result = await repository.interact(connection: connection, credentials: credentials, params: req, isBypassed: isBypassed);
-      return Response.ok(result.$2);
-    } catch(e){
-      if(e is Exception){
-        rethrow;
-      }else{
-        throw Exception();
-      }
-    }
+    final bool isBypassed = await checkPermissions(permissionsList: permissionsList, connection: connection, params: req);
+    final credentials = await readJson(req, (body) => TaskRequest.fromJson({...body, 'createdById': req.context['userId']}));
+    validator.validate(credentials);
+    final result = await repository.interact(connection: connection, credentials: credentials, params: req, isBypassed: isBypassed);
+    return Response.ok(result.$2);
   }
 
   @override

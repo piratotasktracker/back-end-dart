@@ -7,24 +7,24 @@ part of 'role_model.dart';
 // **************************************************************************
 
 RoleRequest _$RoleRequestFromJson(Map<String, dynamic> json) => RoleRequest(
-      name: json['name'] as String,
-      isAdmin: json['isAdmin'] as bool,
-      canCreateProjects: json['canCreateProjects'] as bool,
-      canCreateRoles: json['canCreateRoles'] as bool,
-      canCreateTasks: json['canCreateTasks'] as bool,
-      canDeleteProjects: json['canDeleteProjects'] as bool,
-      canDeleteRoles: json['canDeleteRoles'] as bool,
-      canDeleteTasks: json['canDeleteTasks'] as bool,
-      canDeleteUsers: json['canDeleteUsers'] as bool,
-      canGetProjects: json['canGetProjects'] as bool,
-      canGetRoles: json['canGetRoles'] as bool,
-      canGetTasks: json['canGetTasks'] as bool,
-      canGetUsers: json['canGetUsers'] as bool,
-      canUpdateProjects: json['canUpdateProjects'] as bool,
-      canUpdateRoles: json['canUpdateRoles'] as bool,
-      canUpdateTasks: json['canUpdateTasks'] as bool,
-      canUpdateUsers: json['canUpdateUsers'] as bool,
-    );
+  name: json['name'] as String,
+  isAdmin: json['isAdmin'] as bool,
+  canCreateProjects: json['canCreateProjects'] as bool,
+  canCreateRoles: json['canCreateRoles'] as bool,
+  canCreateTasks: json['canCreateTasks'] as bool,
+  canDeleteProjects: json['canDeleteProjects'] as bool,
+  canDeleteRoles: json['canDeleteRoles'] as bool,
+  canDeleteTasks: json['canDeleteTasks'] as bool,
+  canDeleteUsers: json['canDeleteUsers'] as bool,
+  canGetProjects: json['canGetProjects'] as bool,
+  canGetRoles: json['canGetRoles'] as bool,
+  canGetTasks: json['canGetTasks'] as bool,
+  canGetUsers: json['canGetUsers'] as bool,
+  canUpdateProjects: json['canUpdateProjects'] as bool,
+  canUpdateRoles: json['canUpdateRoles'] as bool,
+  canUpdateTasks: json['canUpdateTasks'] as bool,
+  canUpdateUsers: json['canUpdateUsers'] as bool,
+);
 
 Map<String, dynamic> _$RoleRequestToJson(RoleRequest instance) =>
     <String, dynamic>{
@@ -48,25 +48,25 @@ Map<String, dynamic> _$RoleRequestToJson(RoleRequest instance) =>
     };
 
 RoleResponse _$RoleResponseFromJson(Map<String, dynamic> json) => RoleResponse(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      isAdmin: json['isAdmin'] as bool,
-      canCreateProjects: json['canCreateProjects'] as bool,
-      canCreateRoles: json['canCreateRoles'] as bool,
-      canCreateTasks: json['canCreateTasks'] as bool,
-      canDeleteProjects: json['canDeleteProjects'] as bool,
-      canDeleteRoles: json['canDeleteRoles'] as bool,
-      canDeleteTasks: json['canDeleteTasks'] as bool,
-      canDeleteUsers: json['canDeleteUsers'] as bool,
-      canGetProjects: json['canGetProjects'] as bool,
-      canGetRoles: json['canGetRoles'] as bool,
-      canGetTasks: json['canGetTasks'] as bool,
-      canGetUsers: json['canGetUsers'] as bool,
-      canUpdateProjects: json['canUpdateProjects'] as bool,
-      canUpdateRoles: json['canUpdateRoles'] as bool,
-      canUpdateTasks: json['canUpdateTasks'] as bool,
-      canUpdateUsers: json['canUpdateUsers'] as bool,
-    );
+  id: json['id'] as String,
+  name: json['name'] as String,
+  isAdmin: json['isAdmin'] as bool,
+  canCreateProjects: json['canCreateProjects'] as bool,
+  canCreateRoles: json['canCreateRoles'] as bool,
+  canCreateTasks: json['canCreateTasks'] as bool,
+  canDeleteProjects: json['canDeleteProjects'] as bool,
+  canDeleteRoles: json['canDeleteRoles'] as bool,
+  canDeleteTasks: json['canDeleteTasks'] as bool,
+  canDeleteUsers: json['canDeleteUsers'] as bool,
+  canGetProjects: json['canGetProjects'] as bool,
+  canGetRoles: json['canGetRoles'] as bool,
+  canGetTasks: json['canGetTasks'] as bool,
+  canGetUsers: json['canGetUsers'] as bool,
+  canUpdateProjects: json['canUpdateProjects'] as bool,
+  canUpdateRoles: json['canUpdateRoles'] as bool,
+  canUpdateTasks: json['canUpdateTasks'] as bool,
+  canUpdateUsers: json['canUpdateUsers'] as bool,
+);
 
 Map<String, dynamic> _$RoleResponseToJson(RoleResponse instance) =>
     <String, dynamic>{

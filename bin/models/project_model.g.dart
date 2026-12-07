@@ -26,7 +26,7 @@ ProjectDBMongo _$ProjectDBMongoFromJson(Map<String, dynamic> json) =>
     ProjectDBMongo(
       name: json['name'] as String,
       id: const ObjectIdConverter().fromJson(json['_id'] as ObjectId),
-      description: json['description'] as String? ?? '',
+      description: json['description'] as String,
       createdAt: json['created_at'] as String,
       updatedAt: json['updated_at'] as String,
       teamMembers: (json['teamMembers'] as List<dynamic>)
@@ -48,7 +48,7 @@ ProjectDBPostgre _$ProjectDBPostgreFromJson(Map<String, dynamic> json) =>
     ProjectDBPostgre(
       name: json['name'] as String,
       id: (json['id'] as num).toInt(),
-      description: json['description'] as String? ?? '',
+      description: json['description'] as String,
       createdAt: json['created_at'] as String,
       updatedAt: json['updated_at'] as String,
     );
@@ -66,7 +66,7 @@ ProjectResponse _$ProjectResponseFromJson(Map<String, dynamic> json) =>
     ProjectResponse(
       name: json['name'] as String,
       id: json['id'] as String,
-      description: json['description'] as String? ?? '',
+      description: json['description'] as String,
       createdAt: json['created_at'] as String,
       updatedAt: json['updated_at'] as String,
       teamMembers: (json['teamMembers'] as List<dynamic>)

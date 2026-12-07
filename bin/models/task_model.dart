@@ -63,9 +63,9 @@ class TaskRequest extends ITaskModel{
   Map<String, dynamic> dbUpdate({
     required String updatedAt,
   }){
-    return toJson()..addAll({
-      "updated_at": updatedAt
-    });
+    return toJson()
+      ..remove('createdById')
+      ..addAll({"updated_at": updatedAt});
   }
 }
 
