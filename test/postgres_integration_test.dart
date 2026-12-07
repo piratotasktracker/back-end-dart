@@ -1,0 +1,243 @@
+@Tags(['postgres'])
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:bcrypt/bcrypt.dart';
+import 'package:shelf/shelf.dart';
+import 'package:test/test.dart';
+
+import '../bin/data/support/postgres_support.dart';
+import '../bin/db_connection.dart';
+import '../bin/router/router.dart';
+import '../bin/utils/jwt_provider.dart';
+import '../bin/utils/role_cache.dart';
+
+/// End-to-end API tests against a real PostgreSQL database.
+///
+/// Run with `TEST_POSTGRES_URI=postgres://user@localhost:5432/task_tracker_test?sslmode=disable dart test -t postgres`.
+/// The database is wiped, so its name must contain "test".
+void main() {
+  final uri = Platform.environment['TEST_POSTGRES_URI'];
+  if (uri == null || !Uri.parse(uri).path.contains('test')) {
+    test('postgres integration', () {}, skip: 'Set TEST_POSTGRES_URI to a database whose name contains "test"');
+    return;
+  }
+
+  late PostgreConnection connection;
+  late Handler api;
+  late int memberRoleId;
+  late int adminRoleId;
+  late String adminToken;
+  late String memberToken;
+  late String outsiderToken;
+  late String memberId;
+  late String projectId;
+  late String taskId;
+
+  Future<(int, dynamic)> call(String method, String path, {String? token, Object? body}) async {
+    final response = await api(Request(
+      method,
+      Uri.parse('http://localhost$path'),
+      headers: {if (token != null) 'Authorization': 'Bearer $token'},
+      body: body == null ? null : json.encode(body),
+    ));
+    final text = await response.readAsString();
+    return (response.statusCode, text.isEmpty ? null : _tryDecode(text));
+  }
+
+  Future<String> login(String email, String password) async {
+    final (status, body) = await call('POST', '/login', body: {'email': email, 'password': password});
+    expect(status, 200, reason: '$body');
+    return body['token'] as String;
+  }
+
+  setUpAll(() async {
+    connection = PostgreConnection(poolSize: 4);
+    await connection.initialize(connectionString: uri);
+    await connection.db.execute('DROP SCHEMA public CASCADE');
+    await connection.db.execute('CREATE SCHEMA public');
+    for (final statement in File('db/postgres/schema.sql').readAsStringSync().split(';')) {
+      if (statement.trim().isNotEmpty) await connection.db.execute(statement);
+    }
+
+    adminRoleId = (await connection.db.query(
+      "INSERT INTO roles (name, is_admin) VALUES ('Admin', true) RETURNING id",
+    )).first[0] as int;
+    memberRoleId = (await connection.db.query(
+      "INSERT INTO roles (name, can_get_projects, can_get_tasks, can_create_tasks, can_get_users) "
+      "VALUES ('Member', true, true, true, true) RETURNING id",
+    )).first[0] as int;
+    await connection.db.query(
+      "INSERT INTO users (email, full_name, password, role) VALUES ('admin@tracker.test', 'Admin', @hash, @role)",
+      {'hash': BCrypt.hashpw('admin-password', BCrypt.gensalt(logRounds: 4)), 'role': adminRoleId},
+    );
+
+    final router = AppRouter(connection: connection, jwt: JwtProvider('test-secret'))..initialize();
+    api = router.router.call;
+    adminToken = await login('admin@tracker.test', 'admin-password');
+  });
+
+  tearDownAll(() => connection.close());
+
+  test('sign-up refuses the admin role', () async {
+    final (status, _) = await call('POST', '/signUp', body: {
+      'email': 'sneaky@tracker.test', 'password': 'password1', 'full_name': 'Sneaky', 'roleId': '$adminRoleId',
+    });
+    expect(status, 403);
+  });
+
+  test('sign-up creates members and rejects duplicates', () async {
+    for (final name in ['member', 'outsider']) {
+      final (status, body) = await call('POST', '/signUp', body: {
+        'email': '$name@tracker.test', 'password': 'password1', 'full_name': name, 'roleId': '$memberRoleId',
+      });
+      expect(status, 200, reason: '$body');
+    }
+    final (duplicate, _) = await call('POST', '/signUp', body: {
+      'email': 'member@tracker.test', 'password': 'password1', 'full_name': 'again', 'roleId': '$memberRoleId',
+    });
+    expect(duplicate, 409);
+
+    memberToken = await login('member@tracker.test', 'password1');
+    outsiderToken = await login('outsider@tracker.test', 'password1');
+    final (_, me) = await call('GET', '/me', token: memberToken);
+    memberId = me['id'] as String;
+    expect(me['roleId'], '$memberRoleId');
+  });
+
+  test('wrong password is 401', () async {
+    final (status, _) = await call('POST', '/login', body: {'email': 'member@tracker.test', 'password': 'nope1234'});
+    expect(status, 401);
+  });
+
+  test('members need permission to create projects', () async {
+    final (status, _) = await call('POST', '/projects', token: memberToken, body: {
+      'name': 'Nope', 'description': '', 'teamMembers': <String>[],
+    });
+    expect(status, 403);
+  });
+
+  test('admin creates a project with team members', () async {
+    final (status, body) = await call('POST', '/projects', token: adminToken, body: {
+      'name': 'Apollo', 'description': 'Moon', 'teamMembers': [memberId],
+    });
+    expect(status, 200, reason: '$body');
+
+    final (_, projects) = await call('GET', '/projects', token: memberToken);
+    expect(projects, hasLength(1));
+    projectId = projects[0]['id'] as String;
+    expect([for (final m in projects[0]['teamMembers']) m['id']], [memberId]);
+
+    final (_, outsiderProjects) = await call('GET', '/projects', token: outsiderToken);
+    expect(outsiderProjects, isEmpty);
+    final (_, adminProjects) = await call('GET', '/projects', token: adminToken);
+    expect(adminProjects, hasLength(1));
+  });
+
+  test('unknown team members are a bad request', () async {
+    final (status, _) = await call('POST', '/projects', token: adminToken, body: {
+      'name': 'Ghost', 'description': '', 'teamMembers': ['999999'],
+    });
+    expect(status, 400);
+  });
+
+  test('task author comes from the token', () async {
+    final (status, body) = await call('POST', '/tasks', token: memberToken, body: {
+      'name': 'Land', 'description': 'Eagle', 'projectId': projectId, 'assigneeId': memberId,
+      'createdById': '1', 'status': 'open', 'linkedTasks': <String>[],
+    });
+    expect(status, 200, reason: '$body');
+
+    final (_, mine) = await call('GET', '/tasks/me', token: memberToken);
+    expect(mine, hasLength(1));
+    taskId = mine[0]['id'] as String;
+    expect(mine[0]['createdBy']['id'], memberId);
+    expect(mine[0]['assignee']['id'], memberId);
+    expect(mine[0]['status'], 'open');
+  });
+
+  test('project tasks and single task respect membership', () async {
+    final (listStatus, list) = await call('GET', '/projects/$projectId/tasks/', token: memberToken);
+    expect(listStatus, 200);
+    expect(list, hasLength(1));
+
+    final (taskStatus, task) = await call('GET', '/tasks/$taskId', token: memberToken);
+    expect(taskStatus, 200);
+    expect(task['createdBy']['fullName'] ?? task['createdBy']['full_name'], 'member');
+
+    expect((await call('GET', '/tasks/$taskId', token: outsiderToken)).$1, 404);
+    expect((await call('GET', '/projects/$projectId/tasks/', token: outsiderToken)).$1, 404);
+    expect((await call('GET', '/tasks/$taskId', token: adminToken)).$1, 200);
+  });
+
+  test('linked tasks are returned with the task', () async {
+    final (status, _) = await call('POST', '/tasks', token: memberToken, body: {
+      'name': 'Return', 'description': '', 'projectId': projectId, 'linkedTasks': [taskId],
+    });
+    expect(status, 200);
+    final (_, mine) = await call('GET', '/tasks/me', token: memberToken);
+    final second = mine.firstWhere((t) => t['name'] == 'Return');
+    final (_, task) = await call('GET', '/tasks/${second['id']}', token: memberToken);
+    expect([for (final t in task['linkedTasks']) t['id']], [taskId]);
+  });
+
+  test('updates and deletes need permissions and existing rows', () async {
+    final update = {'name': 'Landed', 'description': '', 'projectId': projectId, 'status': 'done'};
+    expect((await call('PUT', '/tasks/$taskId', token: memberToken, body: update)).$1, 403);
+    expect((await call('PUT', '/tasks/$taskId', token: adminToken, body: update)).$1, 200);
+    expect((await call('PUT', '/tasks/999999', token: adminToken, body: update)).$1, 404);
+    final (_, task) = await call('GET', '/tasks/$taskId', token: adminToken);
+    expect(task['name'], 'Landed');
+    expect(task['createdBy']['id'], memberId);
+
+    expect((await call('DELETE', '/tasks/$taskId', token: memberToken)).$1, 403);
+    expect((await call('DELETE', '/tasks/abc', token: adminToken)).$1, 400);
+  });
+
+  test('roles can be managed and permission changes apply', () async {
+    final (_, roles) = await call('GET', '/roles');
+    expect([for (final r in roles) r['name']], ['Admin', 'Member']);
+
+    final permissions = {
+      'isAdmin': false,
+      for (final p in ['canCreateProjects', 'canUpdateProjects', 'canDeleteProjects', 'canGetProjects',
+          'canCreateTasks', 'canUpdateTasks', 'canDeleteTasks', 'canGetTasks', 'canUpdateUsers',
+          'canDeleteUsers', 'canGetUsers', 'canCreateRoles', 'canUpdateRoles', 'canDeleteRoles', 'canGetRoles'])
+        p: true,
+    };
+    expect((await call('POST', '/roles', token: adminToken, body: {...permissions, 'name': 'Lead'})).$1, 200);
+    expect((await call('POST', '/roles', token: adminToken, body: {...permissions, 'name': 'Lead'})).$1, 409);
+
+    RoleCache.instance.invalidate('$memberRoleId');
+    expect((await call('PUT', '/roles/$memberRoleId', token: adminToken, body: {...permissions, 'name': 'Member'})).$1, 200);
+    expect((await call('DELETE', '/tasks/$taskId', token: memberToken)).$1, 200);
+    expect((await call('DELETE', '/tasks/$taskId', token: memberToken)).$1, 404);
+
+    expect((await call('DELETE', '/roles/$memberRoleId', token: adminToken)).$1, 409);
+  });
+
+  test('users endpoints', () async {
+    final (_, users) = await call('GET', '/users', token: adminToken);
+    expect([for (final u in users) u['email']], containsAll(['admin@tracker.test', 'member@tracker.test']));
+    expect(users.first.containsKey('password'), isFalse);
+    expect((await call('GET', '/users/$memberId', token: adminToken)).$1, 200);
+    expect((await call('GET', '/users/999999', token: adminToken)).$1, 404);
+  });
+
+  test('deleting a project removes its tasks', () async {
+    expect((await call('DELETE', '/projects/$projectId', token: adminToken)).$1, 200);
+    expect((await call('DELETE', '/projects/$projectId', token: adminToken)).$1, 404);
+    final remaining = await connection.db.query('SELECT count(*) FROM tasks');
+    expect(remaining.first[0], 0);
+  });
+}
+
+dynamic _tryDecode(String text) {
+  try {
+    return json.decode(text);
+  } on FormatException {
+    return text;
+  }
+}

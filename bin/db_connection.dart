@@ -35,31 +35,34 @@ class MongoConnection extends DBConnection<Db>{
   
 }
 
-class PostgreConnection extends DBConnection<PostgreSQLConnection>{
-  PostgreConnection();
+class PostgreConnection extends DBConnection<Pool<void>> {
+  PostgreConnection({this.poolSize = 10});
+
+  /// Used when the connection string does not set `max_connection_count`.
+  final int poolSize;
 
   @override
   Future<void> initialize({required String connectionString}) async {
-    final uri = Uri.parse(connectionString);
-
-    db = PostgreSQLConnection(
-      uri.host,
-      uri.port,
-      uri.pathSegments.first,
-      username: uri.userInfo.split(':').first,
-      password: uri.userInfo.split(':').last,
-    );
-    await db.open();
+    db = Pool.withUrl(withPoolSize(connectionString, poolSize));
+    await db.execute('SELECT 1');
   }
 
   @override
   Future<void> close() async {
     await db.close();
   }
-  
+
+  static String withPoolSize(String connectionString, int poolSize) {
+    final uri = Uri.parse(connectionString);
+    if (uri.queryParameters.containsKey('max_connection_count')) {
+      return connectionString;
+    }
+    return uri.replace(queryParameters: {
+      ...uri.queryParameters,
+      'max_connection_count': '$poolSize',
+    }).toString();
+  }
 }
-
-
 
 class _Collection{
   static const String users = "users";

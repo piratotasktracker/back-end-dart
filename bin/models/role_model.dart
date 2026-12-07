@@ -169,3 +169,60 @@ class RoleMongoModel extends IRoleModel {
   Map<String, dynamic> toJson() => _$RoleMongoModelToJson(this);
 
 }
+/// Row of the `roles` table; columns are the snake_case field names.
+@JsonSerializable(fieldRename: FieldRename.snake)
+class RolePostgreModel extends IRoleModel {
+  final int id;
+
+  const RolePostgreModel({
+    required this.id,
+    required super.name,
+    required super.isAdmin,
+    required super.canCreateProjects,
+    required super.canCreateRoles,
+    required super.canCreateTasks,
+    required super.canDeleteProjects,
+    required super.canDeleteRoles,
+    required super.canDeleteTasks,
+    required super.canDeleteUsers,
+    required super.canGetProjects,
+    required super.canGetRoles,
+    required super.canGetTasks,
+    required super.canGetUsers,
+    required super.canUpdateProjects,
+    required super.canUpdateRoles,
+    required super.canUpdateTasks,
+    required super.canUpdateUsers,
+  });
+
+  /// Column values for an insert or update from an API request.
+  static Map<String, Object?> columnsFrom(RoleRequest request) => {
+        for (final MapEntry(:key, :value) in request.toJson().entries)
+          key.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}'): value,
+      };
+
+  RoleResponse toRoleResponse() => RoleResponse(
+        id: '$id',
+        name: name,
+        isAdmin: isAdmin,
+        canCreateProjects: canCreateProjects,
+        canCreateRoles: canCreateRoles,
+        canCreateTasks: canCreateTasks,
+        canDeleteProjects: canDeleteProjects,
+        canDeleteRoles: canDeleteRoles,
+        canDeleteTasks: canDeleteTasks,
+        canDeleteUsers: canDeleteUsers,
+        canGetProjects: canGetProjects,
+        canGetRoles: canGetRoles,
+        canGetTasks: canGetTasks,
+        canGetUsers: canGetUsers,
+        canUpdateProjects: canUpdateProjects,
+        canUpdateRoles: canUpdateRoles,
+        canUpdateTasks: canUpdateTasks,
+        canUpdateUsers: canUpdateUsers,
+      );
+
+  factory RolePostgreModel.fromJson(Map<String, dynamic> json) => _$RolePostgreModelFromJson(json);
+
+  Map<String, dynamic> toJson() => _$RolePostgreModelToJson(this);
+}

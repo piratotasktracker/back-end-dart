@@ -1,6 +1,7 @@
 import 'package:mongo_dart/mongo_dart.dart';
 import 'package:shelf/shelf.dart';
 
+import '../data/support/postgres_support.dart';
 import '../db_connection.dart';
 import '../models/role_model.dart';
 import 'error_handler.dart';
@@ -31,6 +32,9 @@ mixin PermissionCheckMixin {
       MongoConnection() => await connection.roles
           .findOne(where.eq('_id', ObjectId.fromHexString(roleId)))
           .then((raw) => raw == null ? null : RoleMongoModel.fromJson(raw)),
+      PostgreConnection() => await connection.db
+          .query('SELECT * FROM roles WHERE id = @id', {'id': parseId(roleId)})
+          .then((rows) => rows.isEmpty ? null : RolePostgreModel.fromJson(rows.first.toColumnMap())),
       _ => throw UnimplementedError(),
     };
   }

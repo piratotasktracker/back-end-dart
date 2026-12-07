@@ -14,7 +14,7 @@ class ErrorHandler {
       LoginException(:final message) => _json(401, message),
       UnauthorizedException(:final message) => _json(403, message),
       NotFoundException(:final message) => _json(404, message),
-      UserExistsException(:final message) => _json(409, message),
+      UserExistsException(:final message) || ConflictException(:final message) => _json(409, message),
       UnimplementedError() => _json(501, 'Not implemented for the configured database'),
       _ => _json(500, 'Internal server error'),
     };
@@ -44,4 +44,9 @@ class LoginException implements Exception {
 class UserExistsException implements Exception {
   final String message;
   const UserExistsException([this.message = 'User exists']);
+}
+
+class ConflictException implements Exception {
+  final String message;
+  const ConflictException([this.message = 'Conflict']);
 }

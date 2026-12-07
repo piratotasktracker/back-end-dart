@@ -1,13 +1,39 @@
+CREATE TABLE roles (
+  id SERIAL PRIMARY KEY,
+  name TEXT UNIQUE NOT NULL,
+  is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+
+  can_create_projects BOOLEAN NOT NULL DEFAULT FALSE,
+  can_update_projects BOOLEAN NOT NULL DEFAULT FALSE,
+  can_delete_projects BOOLEAN NOT NULL DEFAULT FALSE,
+  can_get_projects    BOOLEAN NOT NULL DEFAULT FALSE,
+
+  can_create_tasks BOOLEAN NOT NULL DEFAULT FALSE,
+  can_update_tasks BOOLEAN NOT NULL DEFAULT FALSE,
+  can_delete_tasks BOOLEAN NOT NULL DEFAULT FALSE,
+  can_get_tasks    BOOLEAN NOT NULL DEFAULT FALSE,
+
+  can_update_users BOOLEAN NOT NULL DEFAULT FALSE,
+  can_delete_users BOOLEAN NOT NULL DEFAULT FALSE,
+  can_get_users    BOOLEAN NOT NULL DEFAULT FALSE,
+
+  can_create_roles BOOLEAN NOT NULL DEFAULT FALSE,
+  can_update_roles BOOLEAN NOT NULL DEFAULT FALSE,
+  can_delete_roles BOOLEAN NOT NULL DEFAULT FALSE,
+  can_get_roles    BOOLEAN NOT NULL DEFAULT FALSE
+);
+
 CREATE TABLE users (
-  id SERIAL PRIMARY KEY,   -- auto-increment for primary key
+  id SERIAL PRIMARY KEY,
   email VARCHAR(255) UNIQUE NOT NULL,
   full_name VARCHAR(255) NOT NULL,
   avatar VARCHAR(255),
-  password TEXT NOT NULL,  -- encrypted password
-  role INTEGER NOT NULL,  -- Enum can be added for validation (e.g., 'admin', 'user')
+  password TEXT NOT NULL,
+  role INTEGER REFERENCES roles(id),
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
 CREATE TABLE projects (
   id SERIAL PRIMARY KEY,
   name VARCHAR(255) NOT NULL,
@@ -15,50 +41,32 @@ CREATE TABLE projects (
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
 CREATE TABLE tasks (
   id SERIAL PRIMARY KEY,
   name VARCHAR(255) NOT NULL,
-  project_id INT NOT NULL REFERENCES projects(id),  -- Foreign key reference to projects
-  created_by_id INT NOT NULL REFERENCES users(id),  -- Foreign key reference to users
-  assignee_id INT REFERENCES users(id),  -- Nullable foreign key reference to users
+  project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  created_by_id INT NOT NULL REFERENCES users(id),
+  assignee_id INT REFERENCES users(id),
   description TEXT,
+  status TEXT,
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
 CREATE TABLE task_linked_tasks (
-  task_id INT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,  -- Foreign key to task
-  linked_task_id INT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,  -- Foreign key to another task
+  task_id INT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  linked_task_id INT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
   PRIMARY KEY (task_id, linked_task_id)
 );
+
 CREATE TABLE project_team_members (
   project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   PRIMARY KEY (project_id, user_id)
 );
-CREATE TABLE roles (
-    id SERIAL PRIMARY KEY,
-    name TEXT UNIQUE NOT NULL,
 
-    -- Projects
-    can_create_projects BOOLEAN DEFAULT FALSE,
-    can_update_projects BOOLEAN DEFAULT FALSE,
-    can_delete_projects BOOLEAN DEFAULT FALSE,
-    can_get_projects    BOOLEAN DEFAULT FALSE,
-
-    -- Tasks
-    can_create_tasks BOOLEAN DEFAULT FALSE,
-    can_update_tasks BOOLEAN DEFAULT FALSE,
-    can_delete_tasks BOOLEAN DEFAULT FALSE,
-    can_get_tasks    BOOLEAN DEFAULT FALSE,
-
-    -- Users
-    can_update_users BOOLEAN DEFAULT FALSE,
-    can_delete_users BOOLEAN DEFAULT FALSE,
-    can_get_users    BOOLEAN DEFAULT FALSE,
-
-    -- Roles
-    can_create_roles BOOLEAN DEFAULT FALSE,
-    can_update_roles BOOLEAN DEFAULT FALSE,
-    can_delete_roles BOOLEAN DEFAULT FALSE,
-    can_get_roles    BOOLEAN DEFAULT FALSE
-);
+CREATE INDEX tasks_project_id_idx ON tasks (project_id);
+CREATE INDEX tasks_assignee_id_idx ON tasks (assignee_id);
+CREATE INDEX tasks_created_by_id_idx ON tasks (created_by_id);
+CREATE INDEX project_team_members_user_id_idx ON project_team_members (user_id);

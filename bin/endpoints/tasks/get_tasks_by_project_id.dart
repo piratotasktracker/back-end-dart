@@ -1,7 +1,7 @@
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
-import '../../data/projects/get_tasks_by_project_id_repository.dart';
+import '../../data/tasks/get_tasks_by_project_id_repository.dart';
 import '../../data/repository_interface.dart';
 import '../../db_connection.dart';
 import '../../utils/error_handler.dart';

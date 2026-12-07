@@ -5,6 +5,8 @@ import 'package:shelf/shelf.dart';
 import '../../db_connection.dart';
 import '../../models/result_models.dart';
 import '../../models/task_model.dart';
+import '../support/postgres_support.dart';
+import 'package:postgres/postgres.dart';
 import '../repository_interface.dart';
 
 class CreateTaskRepository extends IRepository<DBConnection, TaskRequest>{
@@ -27,6 +29,7 @@ class CreateTaskRepository extends IRepository<DBConnection, TaskRequest>{
     }
   }
   
+
   @override
   Future<(bool, String)> interactPostgre({
     required PostgreConnection connection,
@@ -34,53 +37,34 @@ class CreateTaskRepository extends IRepository<DBConnection, TaskRequest>{
     Request? params,
     required bool isBypassed,
   }) async {
-    final now = DateTime.now().toIso8601String();
-
-    await connection.db.transaction((ctx) async {
-      final taskResult = await ctx.query(
-        '''
-        INSERT INTO tasks (name, description, assignee_id, project_id, created_by_id, created_at, updated_at)
-        VALUES (@name, @description, @assigneeId, @projectId, @createdBy, @createdAt, @updatedAt)
-        RETURNING id;
-        ''',
-        substitutionValues: {
-          'name': credentials.name,
-          'description': credentials.description,
-          'assigneeId': credentials.assigneeId,
-          'projectId': credentials.projectId,
-          'createdBy': credentials.createdById,
-          'createdAt': now,
-          'updatedAt': now,
-        },
-      );
-
-      if (taskResult.isEmpty) {
-        throw FormatException('Failed to create task');
-      }
-
-      final taskId = taskResult.first.toColumnMap()['id'];
-
-      if (credentials.linkedTasks.isNotEmpty) {
-        final linkedTaskQueries = credentials.linkedTasks.map((linkedId) {
-          return ctx.query(
-            '''
-            INSERT INTO task_linked_tasks (task_id, linked_task_id)
-            VALUES (@taskId, @linkedTaskId);
-            ''',
-            substitutionValues: {
-              'taskId': taskId,
-              'linkedTaskId': linkedId,
-            },
+    final linkedTasks = credentials.linkedTasks.map(parseId).toList();
+    try {
+      await connection.db.runTx((tx) async {
+        final inserted = await tx.query(
+          'INSERT INTO tasks (name, description, status, project_id, created_by_id, assignee_id) '
+          'VALUES (@name, @description, @status, @projectId, @createdById, @assigneeId) RETURNING id',
+          {
+            'name': credentials.name,
+            'description': credentials.description,
+            'status': credentials.status,
+            'projectId': parseId(credentials.projectId),
+            'createdById': parseId(credentials.createdById),
+            'assigneeId': parseOptionalId(credentials.assigneeId),
+          },
+        );
+        if (linkedTasks.isNotEmpty) {
+          await tx.query(
+            'INSERT INTO task_linked_tasks (task_id, linked_task_id) SELECT @taskId, unnest(@linked::int[])',
+            {'taskId': inserted.first[0], 'linked': linkedTasks},
           );
-        });
-        await Future.wait(linkedTaskQueries);
+        }
+      });
+    } on ServerException catch (e) {
+      if (e.code == PgCodes.foreignKeyViolation) {
+        throw FormatException('Unknown project, assignee or linked task');
       }
-    });
-
-    return (true, json.encode(SuccessMessage(
-      result: 'Task ${credentials.name} created successfully',
-      statusCode: 200,
-    )));
+      rethrow;
+    }
+    return (true, json.encode(SuccessMessage(result: 'Task ${credentials.name} created successfully', statusCode: 200).toJson()));
   }
-
 }

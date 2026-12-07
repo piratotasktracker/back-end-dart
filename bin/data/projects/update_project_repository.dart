@@ -8,6 +8,8 @@ import '../../models/project_model.dart';
 import '../../db_connection.dart';
 import '../../models/result_models.dart';
 import '../../utils/error_handler.dart';
+import '../support/postgres_support.dart';
+import 'package:postgres/postgres.dart';
 import '../repository_interface.dart';
 
 class UpdateProjectRepository extends IRepository<DBConnection, ProjectRequest>{
@@ -40,6 +42,7 @@ class UpdateProjectRepository extends IRepository<DBConnection, ProjectRequest>{
     }
   }
   
+
   @override
   Future<(bool, String)> interactPostgre({
     required PostgreConnection connection,
@@ -47,44 +50,31 @@ class UpdateProjectRepository extends IRepository<DBConnection, ProjectRequest>{
     Request? params,
     required bool isBypassed,
   }) async {
-    if (params != null) {
-      final id = params.params['id'];
-      if (id == null) {
-        throw NotFoundException("Project ID is required.");
-      }
-
-      final String now = DateTime.now().toIso8601String();
-
-      final String query = '''
-        UPDATE projects
-        SET name = @name,
-            description = @description,
-            updated_at = @updatedAt
-        WHERE id = @id
-        RETURNING id, name, description, created_at, updated_at;
-      ''';
-
-      final result = await connection.db.query(query, substitutionValues: {
-        'id': int.parse(id),
-        'name': credentials.name,
-        'description': credentials.description,
-        'updatedAt': now,
+    final id = parseId(params?.params['id']);
+    final members = credentials.teamMembers.map(parseId).toList();
+    try {
+      await connection.db.runTx((tx) async {
+        final updated = await tx.query(
+          'UPDATE projects SET name = @name, description = @description, updated_at = now() WHERE id = @id',
+          {'id': id, 'name': credentials.name, 'description': credentials.description},
+        );
+        if (updated.affectedRows == 0) {
+          throw NotFoundException('Project not found');
+        }
+        await tx.query('DELETE FROM project_team_members WHERE project_id = @id', {'id': id});
+        if (members.isNotEmpty) {
+          await tx.query(
+            'INSERT INTO project_team_members (project_id, user_id) SELECT @id, unnest(@members::int[])',
+            {'id': id, 'members': members},
+          );
+        }
       });
-
-      if (result.isEmpty) {
-        throw NotFoundException("Project with ID $id not found.");
+    } on ServerException catch (e) {
+      if (e.code == PgCodes.foreignKeyViolation) {
+        throw FormatException('Unknown team member');
       }
-
-      final updatedProject = result.first.toColumnMap();
-
-      return (true, json.encode(SuccessMessage(
-        result: 'Project ${updatedProject['name']} updated successfully',
-        statusCode: 200,
-      ).toJson()));
-    } else {
-      throw NotFoundException("Request parameters are missing.");
+      rethrow;
     }
+    return (true, json.encode(SuccessMessage(result: 'Project ${credentials.name} updated successfully', statusCode: 200).toJson()));
   }
-
-
 }

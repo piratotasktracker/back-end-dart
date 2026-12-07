@@ -8,6 +8,9 @@ import '../../db_connection.dart';
 import '../../models/result_models.dart';
 import '../../models/role_model.dart';
 import '../../utils/role_cache.dart';
+import '../support/postgres_support.dart';
+import '../../utils/error_handler.dart';
+import 'package:postgres/postgres.dart';
 import '../repository_interface.dart';
 
 class UpdateRoleRepository extends IRepository<DBConnection, RoleRequest>{
@@ -40,6 +43,7 @@ class UpdateRoleRepository extends IRepository<DBConnection, RoleRequest>{
     }
   }
   
+
   @override
   Future<(bool, String)> interactPostgre({
     required PostgreConnection connection,
@@ -47,6 +51,23 @@ class UpdateRoleRepository extends IRepository<DBConnection, RoleRequest>{
     Request? params,
     required bool isBypassed,
   }) async {
-    throw UnimplementedError();
+    final id = parseId(params?.params['id']);
+    final columns = RolePostgreModel.columnsFrom(credentials);
+    try {
+      final result = await connection.db.query(
+        'UPDATE roles SET ${columns.keys.map((c) => '$c = @$c').join(', ')} WHERE id = @id',
+        {...columns, 'id': id},
+      );
+      if (result.affectedRows == 0) {
+        throw NotFoundException('Role not found');
+      }
+    } on ServerException catch (e) {
+      if (e.code == PgCodes.uniqueViolation) {
+        throw ConflictException('Role ${credentials.name} already exists');
+      }
+      rethrow;
+    }
+    RoleCache.instance.invalidate('$id');
+    return (true, json.encode(SuccessMessage(result: 'Role ${credentials.name} updated successfully', statusCode: 200).toJson()));
   }
 }

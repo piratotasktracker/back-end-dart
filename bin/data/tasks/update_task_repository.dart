@@ -8,6 +8,8 @@ import '../../db_connection.dart';
 import '../../models/result_models.dart';
 import '../../models/task_model.dart';
 import '../../utils/error_handler.dart';
+import '../support/postgres_support.dart';
+import 'package:postgres/postgres.dart';
 import '../repository_interface.dart';
 
 class UpdateTaskRepository extends IRepository<DBConnection, TaskRequest>{
@@ -39,6 +41,7 @@ class UpdateTaskRepository extends IRepository<DBConnection, TaskRequest>{
     }
   }
   
+
   @override
   Future<(bool, String)> interactPostgre({
     required PostgreConnection connection,
@@ -46,44 +49,29 @@ class UpdateTaskRepository extends IRepository<DBConnection, TaskRequest>{
     Request? params,
     required bool isBypassed,
   }) async {
-    if (params != null) {
-      final String now = DateTime.now().toIso8601String();
-      final id = params.params['id'];
-
-      if (id == null) {
-        throw FormatException('Task ID is required to update a task.');
-      }
-
-      final query = '''
-        UPDATE tasks
-        SET name = @name,
-            description = @description,
-            project_id = @projectId,
-            assignee_id = @assigneeId,
-            updated_at = @updatedAt
-        WHERE id = @id
-        RETURNING id;
-      ''';
-
-      final result = await connection.db.query(query, substitutionValues: {
-        'id': int.parse(id),
-        'name': credentials.name,
-        'description': credentials.description,
-        'projectId': int.parse(credentials.projectId),
-        'assigneeId': credentials.assigneeId != null ? int.parse(credentials.assigneeId!) : null,
-        'updatedAt': now,
-      });
-
-      if (result.isEmpty) {
+    final id = parseId(params?.params['id']);
+    try {
+      final result = await connection.db.query(
+        'UPDATE tasks SET name = @name, description = @description, status = @status, '
+        'project_id = @projectId, assignee_id = @assigneeId, updated_at = now() WHERE id = @id',
+        {
+          'id': id,
+          'name': credentials.name,
+          'description': credentials.description,
+          'status': credentials.status,
+          'projectId': parseId(credentials.projectId),
+          'assigneeId': parseOptionalId(credentials.assigneeId),
+        },
+      );
+      if (result.affectedRows == 0) {
         throw NotFoundException('Task not found');
       }
-
-      final taskId = result.first.toColumnMap()['id'].toString();
-      return (true, json.encode(SuccessMessage(result: 'Task ${credentials.name} updated successfully with ID $taskId', statusCode: 200).toJson()));
-    } else {
-      throw FormatException('Parameters are required for updating a task.');
+    } on ServerException catch (e) {
+      if (e.code == PgCodes.foreignKeyViolation) {
+        throw FormatException('Unknown project or assignee');
+      }
+      rethrow;
     }
+    return (true, json.encode(SuccessMessage(result: 'Task ${credentials.name} updated successfully', statusCode: 200).toJson()));
   }
-
-
 }

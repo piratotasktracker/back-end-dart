@@ -8,6 +8,7 @@ import '../../db_connection.dart';
 import '../../models/project_model.dart';
 import '../../models/user_db_model.dart';
 import '../../utils/error_handler.dart';
+import '../support/postgres_support.dart';
 import '../repository_interface.dart';
 
 class GetProjectRepository extends IRepository<DBConnection, void>{
@@ -52,6 +53,7 @@ class GetProjectRepository extends IRepository<DBConnection, void>{
     }
   }
   
+
   @override
   Future<(bool, String)> interactPostgre({
     required PostgreConnection connection,
@@ -59,51 +61,17 @@ class GetProjectRepository extends IRepository<DBConnection, void>{
     Request? params,
     required bool isBypassed,
   }) async {
-    if (params != null) {
-      final id = params.params['id'];
-      final String? userId = params.context["userId"] as String?;
-      
-      String query = '''
-        SELECT p.*, u.*
-        FROM projects p
-        LEFT JOIN project_team_members pu ON p.id = pu.project_id
-        LEFT JOIN users u ON pu.user_id = u.id
-        WHERE p.id = @id
-      ''';
-
-      query += ' AND pu.user_id = @userId';
-      
-
-      final result = await connection.db.query(query, substitutionValues: {
-        'id': id,
-        'userId': userId,
-      });
-
-      if (result.isEmpty) {
-        throw NotFoundException();
-      }
-
-      final projectData = result.first;
-      final projectJson = Map<String, dynamic>.from(projectData.toColumnMap());
-
-      String createdAtStr = (projectJson['created_at'] as DateTime).toIso8601String();
-      String updatedAtStr = (projectJson['updated_at'] as DateTime).toIso8601String();
-
-      projectJson['created_at'] = createdAtStr;
-      projectJson['updated_at'] = updatedAtStr;
-
-      final project = ProjectDBPostgre.fromJson(projectJson);
-
-      final teamMembers = result.map((row) {
-        final userJson = Map<String, dynamic>.from(row.toColumnMap());
-        return UserDBPostgre.fromJson(userJson);
-      }).toList();
-
-      return (true, json.encode(
-          project.toProjectResponse(teamMembers.map((e) => e.toUserResponse()).toList()).toJson()));
-    } else {
+    final rows = await connection.db.query(
+      projectSelect('p.id = @id AND $projectVisibleTo'),
+      {
+        'id': parseId(params?.params['id']),
+        'userId': parseId(params?.context['userId'] as String?),
+        'all': isBypassed,
+      },
+    );
+    if (rows.isEmpty) {
       throw NotFoundException();
     }
+    return (true, json.encode(projectFromRow(rows.first.toColumnMap()).toJson()));
   }
-
 }

@@ -5,6 +5,8 @@ import 'package:shelf/shelf.dart';
 
 import '../../db_connection.dart';
 import '../../models/result_models.dart';
+import '../support/postgres_support.dart';
+import '../../utils/error_handler.dart';
 import '../repository_interface.dart';
 
 class DeleteTaskRepository extends IRepository<DBConnection, String>{
@@ -24,6 +26,7 @@ class DeleteTaskRepository extends IRepository<DBConnection, String>{
     }
   }
   
+
   @override
   Future<(bool, String)> interactPostgre({
     required PostgreConnection connection,
@@ -31,32 +34,10 @@ class DeleteTaskRepository extends IRepository<DBConnection, String>{
     Request? params,
     required bool isBypassed,
   }) async {
-    await connection.db.transaction((ctx) async {
-      await ctx.query(
-        '''
-        DELETE FROM task_linked_tasks 
-        WHERE task_id = @taskId OR linked_task_id = @taskId;
-        ''',
-        substitutionValues: {'taskId': credentials},
-      );
-
-      final taskResult = await ctx.query(
-        '''
-        DELETE FROM tasks WHERE id = @taskId RETURNING id;
-        ''',
-        substitutionValues: {'taskId': credentials},
-      );
-
-      if (taskResult.isEmpty) {
-        throw FormatException('Failed to delete task');
-      }
-    });
-
-    return (true, json.encode(SuccessMessage(
-      result: 'Task deleted successfully',
-      statusCode: 200,
-    )));
+    final result = await connection.db.query('DELETE FROM tasks WHERE id = @id', {'id': parseId(credentials)});
+    if (result.affectedRows == 0) {
+      throw NotFoundException('Task not found');
+    }
+    return (true, json.encode(SuccessMessage(result: 'Task deleted successfully', statusCode: 200).toJson()));
   }
-
-
 }

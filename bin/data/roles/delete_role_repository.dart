@@ -7,6 +7,8 @@ import '../../db_connection.dart';
 import '../../models/result_models.dart';
 import '../../utils/error_handler.dart';
 import '../../utils/role_cache.dart';
+import '../support/postgres_support.dart';
+import 'package:postgres/postgres.dart';
 import '../repository_interface.dart';
 
 class DeleteRoleRepository extends IRepository<DBConnection, String>{
@@ -34,14 +36,27 @@ class DeleteRoleRepository extends IRepository<DBConnection, String>{
     }
   }
   
+
   @override
   Future<(bool, String)> interactPostgre({
-    required PostgreConnection connection, 
-    required String credentials, 
+    required PostgreConnection connection,
+    required String credentials,
     Request? params,
     required bool isBypassed,
   }) async {
-    throw UnimplementedError();
+    final id = parseId(credentials);
+    try {
+      final result = await connection.db.query('DELETE FROM roles WHERE id = @id', {'id': id});
+      if (result.affectedRows == 0) {
+        throw NotFoundException('Role not found');
+      }
+    } on ServerException catch (e) {
+      if (e.code == PgCodes.foreignKeyViolation) {
+        throw ConflictException('Role is assigned to users');
+      }
+      rethrow;
+    }
+    RoleCache.instance.invalidate('$id');
+    return (true, json.encode(SuccessMessage(result: 'Role deleted successfully', statusCode: 200).toJson()));
   }
-
 }

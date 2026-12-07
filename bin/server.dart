@@ -35,7 +35,7 @@ Future<void> main() async {
 /// Every isolate binds the same port with `shared: true` and owns its own
 /// database connection, so requests are spread across CPU cores.
 Future<(HttpServer, DBConnection)> _serve(int index) async {
-  final DBConnection connection = Env.dbType == 'MONGODB' ? MongoConnection() : PostgreConnection();
+  final DBConnection connection = Env.dbType == 'MONGODB' ? MongoConnection() : PostgreConnection(poolSize: Env.dbPoolSize);
   await connection.initialize(connectionString: Env.dbUri);
 
   final router = AppRouter(connection: connection, jwt: JwtProvider(Env.jwtSecret))..initialize();

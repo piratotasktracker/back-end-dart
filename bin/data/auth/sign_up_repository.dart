@@ -8,6 +8,8 @@ import '../../models/sign_up_model.dart';
 import '../../db_connection.dart';
 import '../../utils/error_handler.dart';
 import '../../utils/password_hasher.dart';
+import '../support/postgres_support.dart';
+import 'package:postgres/postgres.dart';
 import '../repository_interface.dart';
 
 class SignUpRepository extends IRepository<DBConnection, SignUpModel>{
@@ -43,36 +45,43 @@ class SignUpRepository extends IRepository<DBConnection, SignUpModel>{
     return (true, json.encode({"result": "success"}));
   }
   
+
   @override
   Future<(bool, String)> interactPostgre({
-    required PostgreConnection connection, 
+    required PostgreConnection connection,
     required SignUpModel credentials,
     Request? params,
     required bool isBypassed,
   }) async {
-    final result = await connection.db.query(
-      'SELECT id FROM users WHERE email = @email',
-      substitutionValues: {
-        'email': credentials.email
-      },
-    );
-    if (result.isNotEmpty) {
-      throw UserExistsException();
+    final roleId = parseOptionalId(credentials.roleId);
+    if (roleId != null) {
+      final role = await connection.db.query('SELECT is_admin FROM roles WHERE id = @id', {'id': roleId});
+      if (role.isEmpty) {
+        throw FormatException('Unknown role');
+      }
+      if (role.first[0] == true) {
+        throw UnauthorizedException('Admin role can not be self-assigned');
+      }
     }
     final hashedPassword = await PasswordHasher.hash(credentials.password);
-
-    await connection.db.query(
-      'INSERT INTO users (email, password, full_name, avatar, role) VALUES (@email, @password, @full_name, @avatar, @role)',
-      substitutionValues: {
-        'email': credentials.email,
-        'password': hashedPassword,
-        'full_name': credentials.full_name,
-        'avatar': credentials.avatar,
-        'role': credentials.roleId == null ? null : int.parse(credentials.roleId!),
-      },
-    );
-
+    try {
+      await connection.db.query(
+        'INSERT INTO users (email, password, full_name, avatar, role) '
+        'VALUES (@email, @password, @fullName, @avatar, @role)',
+        {
+          'email': credentials.email,
+          'password': hashedPassword,
+          'fullName': credentials.full_name ?? '',
+          'avatar': credentials.avatar,
+          'role': roleId,
+        },
+      );
+    } on ServerException catch (e) {
+      if (e.code == PgCodes.uniqueViolation) {
+        throw UserExistsException();
+      }
+      rethrow;
+    }
     return (true, json.encode({"result": "success"}));
   }
-
 }
