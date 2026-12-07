@@ -5,3 +5,5 @@ build/
 
 .env
 bin/utils/env.g.dart
+
+load-results/
