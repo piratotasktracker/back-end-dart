@@ -66,7 +66,20 @@ CREATE TABLE project_team_members (
   PRIMARY KEY (project_id, user_id)
 );
 
+-- Append-only feed. task_id has no foreign key and details keeps a snapshot
+-- of names, so events outlive deleted tasks.
+CREATE TABLE activities (
+  id BIGSERIAL PRIMARY KEY,
+  project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  task_id INT,
+  actor_id INT REFERENCES users(id) ON DELETE SET NULL,
+  type TEXT NOT NULL,
+  details JSONB NOT NULL DEFAULT '{}',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE INDEX tasks_project_id_idx ON tasks (project_id);
 CREATE INDEX tasks_assignee_id_idx ON tasks (assignee_id);
 CREATE INDEX tasks_created_by_id_idx ON tasks (created_by_id);
 CREATE INDEX project_team_members_user_id_idx ON project_team_members (user_id);
+CREATE INDEX activities_project_id_id_idx ON activities (project_id, id DESC);

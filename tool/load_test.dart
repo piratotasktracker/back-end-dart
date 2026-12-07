@@ -16,6 +16,7 @@ const _scenarios = <String, Map<String, int>>{
     'GET /projects/:id/tasks': 5,
   },
   'read': {'GET /me': 30, 'GET /projects': 30, 'GET /tasks/me': 40},
+  'activity': {'GET /activity': 70, 'GET /projects/:id/activity': 30},
   'login': {'POST /login': 100},
 };
 
@@ -177,6 +178,8 @@ class _VirtualUser {
       'GET /projects' => await _request('GET', '/projects'),
       'GET /tasks/me' => await _request('GET', '/tasks/me'),
       'GET /projects/:id/tasks' => await _request('GET', '/projects/$_randomProject/tasks/'),
+      'GET /activity' => await _request('GET', '/activity'),
+      'GET /projects/:id/activity' => await _request('GET', '/projects/$_randomProject/activity'),
       'POST /tasks' => await _request('POST', '/tasks', body: {
           'name': 'Load task',
           'description': 'Created by the load test',

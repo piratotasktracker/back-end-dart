@@ -226,6 +226,60 @@ void main() {
     expect((await call('GET', '/users/999999', token: adminToken)).$1, 404);
   });
 
+  test('activity feed records task and project changes', () async {
+    final (status, feed) = await call('GET', '/projects/$projectId/activity', token: memberToken);
+    expect(status, 200, reason: '$feed');
+    expect([for (final a in feed) a['type']], [
+      'task_deleted',
+      'task_updated',
+      'task_status_changed',
+      'task_assigned',
+      'task_created',
+      'task_assigned',
+      'task_created',
+      'project_created',
+    ]);
+    expect(feed[0]['details']['taskName'], 'Landed');
+    expect(feed[0]['actor']['id'], memberId);
+    expect(feed[1]['details']['fields'], ['name', 'description']);
+    expect(feed[2]['details'], {'taskName': 'Landed', 'from': 'open', 'to': 'done'});
+    expect(feed[3]['details'], containsPair('from', 'member'));
+    expect(feed[3]['details'], containsPair('to', null));
+    expect(feed[3]['actor']['email'], 'admin@tracker.test');
+    expect(feed[5]['details'], containsPair('to', 'member'));
+    expect(feed.last['details'], {'projectName': 'Apollo'});
+
+    final (_, global) = await call('GET', '/activity', token: memberToken);
+    expect([for (final a in global) a['id']], [for (final a in feed) a['id']]);
+
+    final (_, firstPage) = await call('GET', '/activity?limit=3', token: memberToken);
+    final (_, secondPage) = await call('GET', '/activity?limit=3&before=${firstPage.last['id']}', token: memberToken);
+    expect([for (final a in [...firstPage, ...secondPage]) a['id']], [for (final a in feed.take(6)) a['id']]);
+
+    expect((await call('GET', '/activity?limit=0', token: memberToken)).$1, 400);
+    expect((await call('GET', '/projects/999999/activity', token: adminToken)).$1, 404);
+    expect((await call('GET', '/projects/$projectId/activity', token: outsiderToken)).$1, 404);
+    expect((await call('GET', '/activity', token: outsiderToken)).$2, isEmpty);
+  });
+
+  test('adding team members is recorded and opens the feed', () async {
+    final (_, outsider) = await call('GET', '/me', token: outsiderToken);
+    final (status, _) = await call('PUT', '/projects/$projectId', token: adminToken, body: {
+      'name': 'Apollo', 'description': 'Moon', 'teamMembers': [memberId, outsider['id']],
+    });
+    expect(status, 200);
+    final (_, unchanged) = await call('PUT', '/projects/$projectId', token: adminToken, body: {
+      'name': 'Apollo', 'description': 'Moon', 'teamMembers': [memberId, outsider['id']],
+    });
+    expect(unchanged, isNotNull);
+
+    final (feedStatus, feed) = await call('GET', '/projects/$projectId/activity?limit=2', token: outsiderToken);
+    expect(feedStatus, 200);
+    expect(feed[0]['type'], 'project_member_added');
+    expect(feed[0]['details'], containsPair('memberName', 'outsider'));
+    expect(feed[1]['type'], isNot('project_member_added'));
+  });
+
   test('deleting a project removes its tasks', () async {
     expect((await call('DELETE', '/projects/$projectId', token: adminToken)).$1, 200);
     expect((await call('DELETE', '/projects/$projectId', token: adminToken)).$1, 404);

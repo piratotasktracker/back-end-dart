@@ -2,6 +2,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 import 'package:task_tracker_shared/task_tracker_shared.dart';
 
+import '../endpoints/activity/get_activity.dart';
 import '../endpoints/auth/login.dart';
 import '../endpoints/auth/sign_up.dart';
 import '../endpoints/projects/create_project.dart';
@@ -89,6 +90,12 @@ class AppRouter{
       .addHandler(UpdateTask().handler(connection: connection)));
     router.delete(ApiRoutes.task, authorizedPipeline
       .addHandler(DeleteTask().handler(connection: connection)));
+
+    //activity
+    router.get(ApiRoutes.activity, authorizedPipeline
+      .addHandler(GetActivity().handler(connection: connection)));
+    router.get(ApiRoutes.projectActivity, authorizedPipeline
+      .addHandler(GetActivity().handler(connection: connection)));
 
     //roles management
     router.post(ApiRoutes.roles, authorizedPipeline

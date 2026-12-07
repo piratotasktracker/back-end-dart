@@ -164,6 +164,37 @@ components:
         updatedAt:
           type: string
 
+    Activity:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Pass as `before` to load older entries.
+        type:
+          type: string
+          enum: [task_created, task_updated, task_assigned, task_status_changed, task_deleted, comment_added, project_created, project_updated, project_member_added]
+        projectId:
+          type: string
+        taskId:
+          type: string
+          nullable: true
+        actor:
+          allOf:
+            - $ref: '#/components/schemas/UserResponse'
+          nullable: true
+          description: Null when the user has been deleted.
+        details:
+          type: object
+          description: >
+            Snapshot taken when the event happened. taskName or projectName;
+            task_assigned adds fromId, from, toId and to (assignee names);
+            task_status_changed adds from and to; task_updated and project_updated add fields;
+            project_member_added adds memberId and memberName; comment_added adds text.
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+
 paths:
   /:
     get:
@@ -622,6 +653,112 @@ paths:
           description: Tasks list of user
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+
+  /activity:
+    get:
+      summary: Activity across the caller's projects (all projects for admins)
+      tags:
+        - Activity
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+        - name: before
+          in: query
+          description: Id of the oldest entry already shown.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Activity entries, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Activity'
+        '400':
+          description: Invalid limit or cursor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+        '403':
+          description: Requires canGetProjects
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+  /projects/{id}/activity:
+    get:
+      summary: Activity of one project
+      tags:
+        - Activity
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+        - name: before
+          in: query
+          description: Id of the oldest entry already shown.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Activity entries, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Activity'
+        '400':
+          description: Invalid limit or cursor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+        '403':
+          description: Requires canGetProjects
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMessage'
+        '404':
+          description: Project not found or not visible to the caller
           content:
             application/json:
               schema:

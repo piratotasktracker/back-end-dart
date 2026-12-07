@@ -65,7 +65,7 @@ Future<void> _seedMongo(String uri, int userCount, int projectCount, int tasksPe
   await db.open();
   try {
     if (reset) {
-      for (final name in ['users', 'roles', 'projects', 'tasks']) {
+      for (final name in ['users', 'roles', 'projects', 'tasks', 'activities']) {
         await db.collection(name).deleteMany(<String, Object>{});
       }
     }
@@ -110,6 +110,7 @@ Future<void> _seedMongo(String uri, int userCount, int projectCount, int tasksPe
       for (var u = 0; u < userCount; u++)
         for (var t = 0; t < tasksPerUser; t++)
           {
+            '_id': ObjectId(),
             'name': 'Task $t of user $u',
             'description': 'Seeded task',
             'projectId': projectIds[(u + t) % projectCount].oid,
@@ -124,6 +125,29 @@ Future<void> _seedMongo(String uri, int userCount, int projectCount, int tasksPe
     if (taskDocs.isNotEmpty) {
       await tasks.insertMany(taskDocs);
     }
+
+    Map<String, Object?> activity(String type, String projectId, String? taskId, Map<String, Object?> details) => {
+          'type': type,
+          'projectId': projectId,
+          'taskId': taskId,
+          'actorId': adminId.oid,
+          'details': details,
+          'created_at': now,
+        };
+    await db.collection('activities').insertMany([
+      for (var p = 0; p < projectCount; p++) activity('project_created', projectIds[p].oid, null, {'projectName': 'Project $p'}),
+      for (var u = 0; u < userCount; u++)
+        for (final task in taskDocs.skip(u * tasksPerUser).take(tasksPerUser)) ...[
+          activity('task_created', task['projectId'] as String, (task['_id'] as ObjectId).oid, {'taskName': task['name']}),
+          activity('task_assigned', task['projectId'] as String, (task['_id'] as ObjectId).oid, {
+            'taskName': task['name'],
+            'fromId': null,
+            'from': null,
+            'toId': loadIds[u].oid,
+            'to': 'Load User $u',
+          }),
+        ],
+    ]);
 
     stdout.writeln('Seeded 2 roles, ${userCount + 1} users, $projectCount projects, ${taskDocs.length} tasks.');
     stdout.writeln('Admin: $adminEmail; load users: ${loadUserEmail(0)}..${loadUserEmail(userCount - 1)}.');
@@ -140,7 +164,7 @@ Future<void> _seedPostgres(String uri, int userCount, int projectCount, int task
     if (reset) {
       await sql(
         pool,
-        'TRUNCATE task_linked_tasks, tasks, project_team_members, projects, users, roles RESTART IDENTITY CASCADE',
+        'TRUNCATE activities, task_linked_tasks, tasks, project_team_members, projects, users, roles RESTART IDENTITY CASCADE',
       );
     }
     if ((await sql(pool, 'SELECT 1 FROM users WHERE email = @email', {'email': adminEmail})).isNotEmpty) {
@@ -209,6 +233,22 @@ Future<void> _seedPostgres(String uri, int userCount, int projectCount, int task
           'users': loadIds,
           'perUser': tasksPerUser,
         },
+      );
+      await sql(
+        tx,
+        'INSERT INTO activities (project_id, actor_id, type, details) '
+        "SELECT id, @adminId, 'project_created', jsonb_build_object('projectName', name) FROM projects ORDER BY id",
+        {'adminId': adminId},
+      );
+      await sql(
+        tx,
+        'INSERT INTO activities (project_id, task_id, actor_id, type, details) '
+        'SELECT t.project_id, t.id, t.created_by_id, e.type, CASE e.type '
+        "  WHEN 'task_created' THEN jsonb_build_object('taskName', t.name) "
+        "  ELSE jsonb_build_object('taskName', t.name, 'fromId', NULL, 'from', NULL, 'toId', u.id::text, 'to', u.full_name) END "
+        'FROM tasks t JOIN users u ON u.id = t.assignee_id '
+        "CROSS JOIN (VALUES ('task_created'), ('task_assigned')) e(type) "
+        'ORDER BY t.id, e.type DESC',
       );
       return inserted.affectedRows;
     });
