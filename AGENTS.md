@@ -38,6 +38,13 @@
 - `dart analyze` and `dart test` must pass before committing. Tests are unit tests and need no database.
 - `dart run bin/server.dart` starts the service; Swagger UI is served at `/docs` from the root `swagger.yaml`.
 
+## Local Stack and Load Testing
+
+- `docker-compose.yml` runs MongoDB (and PostgreSQL with `--profile postgres`, schema in `db/postgres/schema.sql`).
+- `tool/seed.dart` seeds MongoDB with roles, an admin, load users, projects and tasks; the test accounts are in `tool/seed_data.dart`. It refuses non-local hosts.
+- `tool/load_test.dart` is the Dart load generator. Reports go to the git-ignored `load-results/`. Measure the AOT binary with `LOG_REQUESTS=false`, never `dart run`.
+- Project skills in `.claude/skills`: `run-stack`, `load-test`, `add-endpoint`.
+
 ## Docker and CI
 
 - The Docker build runs `build_runner`, so `.env` must be in the build context; it stays in the build stage. The container listens on `PORT` (default 8081).
