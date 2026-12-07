@@ -5,7 +5,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import '../../db_connection.dart';
-import '../../models/result_models.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../../models/role_model.dart';
 import '../../utils/role_cache.dart';
 import '../support/postgres_support.dart';
@@ -34,7 +34,7 @@ class UpdateRoleRepository extends IRepository<DBConnection, RoleRequest>{
       );
       if(result.isSuccess){
         RoleCache.instance.invalidate(id!);
-        return (true, json.encode(SuccessMessage(result: 'Role ${credentials.name} updated successfully', statusCode: 200).toJson()));
+        return (true, json.encode(ApiMessage(result: 'Role ${credentials.name} updated successfully', statusCode: 200).toJson()));
       }else{
         throw FormatException();  
       }
@@ -52,7 +52,7 @@ class UpdateRoleRepository extends IRepository<DBConnection, RoleRequest>{
     required bool isBypassed,
   }) async {
     final id = parseId(params?.params['id']);
-    final columns = RolePostgreModel.columnsFrom(credentials);
+    final columns = roleColumns(credentials);
     try {
       final result = await connection.db.query(
         'UPDATE roles SET ${columns.keys.map((c) => '$c = @$c').join(', ')} WHERE id = @id',
@@ -68,6 +68,6 @@ class UpdateRoleRepository extends IRepository<DBConnection, RoleRequest>{
       rethrow;
     }
     RoleCache.instance.invalidate('$id');
-    return (true, json.encode(SuccessMessage(result: 'Role ${credentials.name} updated successfully', statusCode: 200).toJson()));
+    return (true, json.encode(ApiMessage(result: 'Role ${credentials.name} updated successfully', statusCode: 200).toJson()));
   }
 }

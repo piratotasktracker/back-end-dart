@@ -1,4 +1,4 @@
-import '../models/role_model.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 /// Per-isolate role cache for permission checks on the request hot path.
 ///
@@ -12,9 +12,9 @@ class RoleCache {
 
   final Duration ttl;
   final DateTime Function() _clock;
-  final Map<String, ({IRoleModel role, DateTime expiresAt})> _entries = {};
+  final Map<String, ({Role role, DateTime expiresAt})> _entries = {};
 
-  Future<IRoleModel?> get(String roleId, Future<IRoleModel?> Function() load) async {
+  Future<Role?> get(String roleId, Future<Role?> Function() load) async {
     final cached = _entries[roleId];
     if (cached != null && _clock().isBefore(cached.expiresAt)) {
       return cached.role;

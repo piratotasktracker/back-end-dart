@@ -4,7 +4,7 @@ import 'package:mongo_dart/mongo_dart.dart';
 import 'package:shelf/shelf.dart';
 
 import '../../db_connection.dart';
-import '../../models/result_models.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../../utils/error_handler.dart';
 import '../../utils/role_cache.dart';
 import '../support/postgres_support.dart';
@@ -30,7 +30,7 @@ class DeleteRoleRepository extends IRepository<DBConnection, String>{
     
     if(result.isSuccess){
       RoleCache.instance.invalidate(credentials);
-      return (true, json.encode(SuccessMessage(result: 'Role deleted successfully', statusCode: 200).toJson()));
+      return (true, json.encode(ApiMessage(result: 'Role deleted successfully', statusCode: 200).toJson()));
     }else{
       throw FormatException();
     }
@@ -57,6 +57,6 @@ class DeleteRoleRepository extends IRepository<DBConnection, String>{
       rethrow;
     }
     RoleCache.instance.invalidate('$id');
-    return (true, json.encode(SuccessMessage(result: 'Role deleted successfully', statusCode: 200).toJson()));
+    return (true, json.encode(ApiMessage(result: 'Role deleted successfully', statusCode: 200).toJson()));
   }
 }

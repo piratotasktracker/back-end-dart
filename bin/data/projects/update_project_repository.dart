@@ -6,7 +6,7 @@ import 'package:shelf_router/shelf_router.dart';
 
 import '../../models/project_model.dart';
 import '../../db_connection.dart';
-import '../../models/result_models.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../../utils/error_handler.dart';
 import '../support/postgres_support.dart';
 import 'package:postgres/postgres.dart';
@@ -25,7 +25,7 @@ class UpdateProjectRepository extends IRepository<DBConnection, ProjectRequest>{
       final String now = DateTime.now().toIso8601String();
       var modifier = modify;
       final id = params.params['id'];
-      credentials.dbUpdate(updatedAt: now).forEach((key, value) {
+      credentials.mongoUpdate(now).forEach((key, value) {
         modifier = modifier.set(key, value);
       });
       final result = await connection.projects.updateOne(
@@ -33,7 +33,7 @@ class UpdateProjectRepository extends IRepository<DBConnection, ProjectRequest>{
         modifier,
       );
       if(result.isSuccess){
-        return (true, json.encode(SuccessMessage(result: 'Project ${credentials.name} updated successfully', statusCode: 200).toJson()));
+        return (true, json.encode(ApiMessage(result: 'Project ${credentials.name} updated successfully', statusCode: 200).toJson()));
       }else{
         throw FormatException();  
       }
@@ -75,6 +75,6 @@ class UpdateProjectRepository extends IRepository<DBConnection, ProjectRequest>{
       }
       rethrow;
     }
-    return (true, json.encode(SuccessMessage(result: 'Project ${credentials.name} updated successfully', statusCode: 200).toJson()));
+    return (true, json.encode(ApiMessage(result: 'Project ${credentials.name} updated successfully', statusCode: 200).toJson()));
   }
 }

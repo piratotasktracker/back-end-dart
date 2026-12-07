@@ -6,8 +6,8 @@ import 'package:shelf_router/shelf_router.dart';
 
 import '../../db_connection.dart';
 import '../../models/project_model.dart';
-import '../../models/user_db_model.dart';
 import '../../utils/error_handler.dart';
+import '../support/mongo_support.dart';
 import '../support/postgres_support.dart';
 import '../repository_interface.dart';
 
@@ -38,16 +38,12 @@ class GetProjectRepository extends IRepository<DBConnection, void>{
         throw NotFoundException();
       }
       final ProjectDBMongo project = ProjectDBMongo.fromJson(projectRaw);
-      final teamMembersRaw = await connection.users.find(where.oneFrom('_id', project.teamMembers.map((e) => ObjectId.fromHexString(e)).toList())).toList();
-      if(isBypassed){
-        return (true, json.encode(project.toProjectResponse(teamMembersRaw.map((user) => UserDBMongo.fromJson(user).toUserResponse()).toList()).toJson()));
-      }else{
-        if (project.teamMembers.contains(userId)){
-          return (true, json.encode(project.toProjectResponse(teamMembersRaw.map((user) => UserDBMongo.fromJson(user).toUserResponse()).toList()).toJson()));
-        }else{
-          throw NotFoundException();
-        }
+      if (!isBypassed && !project.teamMembers.contains(userId)) {
+        throw NotFoundException();
       }
+      final users = await usersByIds(connection, project.teamMembers);
+      final members = [for (final id in project.teamMembers) if (users[id] case final user?) user];
+      return (true, json.encode(project.toProject(members).toJson()));
     }else{
       throw NotFoundException();
     }

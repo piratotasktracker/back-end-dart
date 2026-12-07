@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:shelf/shelf.dart';
 
-import '../models/result_models.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../utils/jwt_provider.dart';
 
 Middleware checkAuthorization(JwtProvider jwt) {
@@ -25,5 +25,5 @@ Middleware checkAuthorization(JwtProvider jwt) {
 }
 
 Response _unauthorized(String message) => Response.unauthorized(
-      json.encode(ErrorMessage(result: message, statusCode: 401).toJson()),
+      json.encode(ApiMessage(result: message, statusCode: 401).toJson()),
     );

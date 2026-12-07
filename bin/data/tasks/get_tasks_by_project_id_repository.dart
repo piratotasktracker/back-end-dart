@@ -37,8 +37,7 @@ class GetTasksByProjectIdRepository extends IRepository<DBConnection, String>{
     final users = await usersByIds(connection, tasks.expand((task) => [task.createdById, task.assigneeId]));
     return [
       for (final task in tasks)
-        task.toTaskResponse(
-          newLinkedTasks: [],
+        task.toTask(
           createdBy: users[task.createdById] ?? missingUser(task.createdById),
           assignee: task.assigneeId == null ? null : users[task.assigneeId] ?? missingUser(task.assigneeId!),
         ).toJson(),

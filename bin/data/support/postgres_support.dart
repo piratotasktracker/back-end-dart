@@ -1,8 +1,6 @@
 import 'package:postgres/postgres.dart';
 
-import '../../models/project_model.dart';
-import '../../models/task_model.dart';
-import '../../models/user_db_model.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 extension NamedQuery on Session {
   /// Runs [sql] with `@name` placeholders bound from [parameters].
@@ -26,7 +24,7 @@ String userColumns(String alias, [String prefix = '']) =>
     '$alias.id AS ${prefix}id, $alias.email AS ${prefix}email, $alias.full_name AS ${prefix}full_name, '
     '$alias.avatar AS ${prefix}avatar, $alias.role AS ${prefix}role';
 
-UserResponse userFromRow(Map<String, dynamic> row, [String prefix = '']) => UserResponse(
+User userFromRow(Map<String, dynamic> row, [String prefix = '']) => User(
       id: '${row['${prefix}id']}',
       email: row['${prefix}email'] as String,
       fullName: row['${prefix}full_name'] as String,
@@ -34,7 +32,7 @@ UserResponse userFromRow(Map<String, dynamic> row, [String prefix = '']) => User
       roleId: row['${prefix}role']?.toString() ?? '',
     );
 
-/// JSON array of a project's team members, shaped like [UserResponse.toJson].
+/// JSON array of a project's team members, shaped like [User.toJson].
 const teamMembersJson = '''
   COALESCE(
     json_agg(json_build_object(
@@ -60,7 +58,7 @@ const taskVisibleTo = '''
   (@all::boolean OR t.created_by_id = @userId OR t.assignee_id = @userId
    OR EXISTS (SELECT 1 FROM project_team_members m WHERE m.project_id = t.project_id AND m.user_id = @userId))''';
 
-TaskResponse taskFromRow(Map<String, dynamic> row, {List<ChildTaskResponse> linkedTasks = const []}) => TaskResponse(
+Task taskFromRow(Map<String, dynamic> row, {List<TaskSummary> linkedTasks = const []}) => Task(
       id: '${row['id']}',
       name: row['name'] as String,
       description: row['description'] as String? ?? '',
@@ -75,7 +73,7 @@ TaskResponse taskFromRow(Map<String, dynamic> row, {List<ChildTaskResponse> link
       linkedTasks: linkedTasks,
     );
 
-ChildTaskResponse childTaskFromRow(Map<String, dynamic> row) => ChildTaskResponse(
+TaskSummary childTaskFromRow(Map<String, dynamic> row) => TaskSummary(
       id: '${row['id']}',
       name: row['name'] as String,
       description: row['description'] as String? ?? '',
@@ -106,13 +104,13 @@ String projectSelect(String condition) => '''
 const projectVisibleTo = '''
   (@all::boolean OR EXISTS (SELECT 1 FROM project_team_members m WHERE m.project_id = p.id AND m.user_id = @userId))''';
 
-ProjectResponse projectFromRow(Map<String, dynamic> row) => ProjectResponse(
+Project projectFromRow(Map<String, dynamic> row) => Project(
       id: '${row['id']}',
       name: row['name'] as String,
       description: row['description'] as String? ?? '',
       createdAt: isoDate(row['created_at']),
       updatedAt: isoDate(row['updated_at']),
       teamMembers: [
-        for (final member in row['team_members'] as List) UserResponse.fromJson((member as Map).cast<String, dynamic>()),
+        for (final member in row['team_members'] as List) User.fromJson((member as Map).cast<String, dynamic>()),
       ],
     );

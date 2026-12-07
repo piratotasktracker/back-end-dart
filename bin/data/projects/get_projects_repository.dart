@@ -25,7 +25,7 @@ class GetProjectsRepository extends IRepository<DBConnection, void>{
     final users = await usersByIds(connection, projects.expand((project) => project.teamMembers));
     return (true, json.encode([
       for (final project in projects)
-        project.toProjectResponse([
+        project.toProject([
           for (final id in project.teamMembers)
             if (users[id] case final user?) user,
         ]).toJson(),

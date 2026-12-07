@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:shelf/shelf.dart';
 
 import '../../db_connection.dart';
-import '../../models/result_models.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../../models/role_model.dart';
 import '../support/postgres_support.dart';
 import '../../utils/error_handler.dart';
@@ -23,7 +23,7 @@ class CreateRoleRepository extends IRepository<DBConnection, RoleRequest> {
       credentials.toJson()
     );
     if(result.isSuccess){
-      return (true, json.encode(SuccessMessage(result: 'Role ${credentials.name} created successfully', statusCode: 200)));
+      return (true, json.encode(ApiMessage(result: 'Role ${credentials.name} created successfully', statusCode: 200)));
     }else{
       throw FormatException(); 
     }
@@ -37,7 +37,7 @@ class CreateRoleRepository extends IRepository<DBConnection, RoleRequest> {
     Request? params,
     required bool isBypassed,
   }) async {
-    final columns = RolePostgreModel.columnsFrom(credentials);
+    final columns = roleColumns(credentials);
     try {
       await connection.db.query(
         'INSERT INTO roles (${columns.keys.join(', ')}) VALUES (${columns.keys.map((c) => '@$c').join(', ')})',
@@ -49,6 +49,6 @@ class CreateRoleRepository extends IRepository<DBConnection, RoleRequest> {
       }
       rethrow;
     }
-    return (true, json.encode(SuccessMessage(result: 'Role ${credentials.name} created successfully', statusCode: 200).toJson()));
+    return (true, json.encode(ApiMessage(result: 'Role ${credentials.name} created successfully', statusCode: 200).toJson()));
   }
 }

@@ -1,18 +1,17 @@
-import '../../models/result_models.dart';
-import '../../models/sign_up_model.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../../utils/constants.dart';
 import '../validator_interface.dart';
 
-class SignUpValidator extends IValidator<SignUpModel>{
+class SignUpValidator extends IValidator<SignUpRequest>{
   
   @override
-  (bool, ErrorMessage?) validateTyped(SignUpModel data) {
+  (bool, ApiMessage?) validateTyped(SignUpRequest data) {
     RegExp regex = RegExp(Constants.emailRegEx);
     Map<String, dynamic> messageMap = {};
     if(data.email.isEmpty || !regex.hasMatch(data.email)){
       messageMap["email"] = "Can not be empty or has non E-mail stucture";
     }
-    if(data.full_name == null || data.full_name!.isEmpty){
+    if(data.fullName == null || data.fullName!.isEmpty){
       messageMap["full_name"] = "Can not be empty";
     }
     if(data.password.isEmpty){

@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 import '../bin/middlewares/check_authorization.dart';
 import '../bin/middlewares/error_middleware.dart';
 import '../bin/middlewares/headers_middleware.dart';
-import '../bin/models/login_model.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../bin/utils/error_handler.dart';
 import '../bin/utils/jwt_provider.dart';
 import '../bin/utils/request_body.dart';
@@ -112,20 +112,20 @@ void main() {
     Request post(String body) => Request('POST', Uri.parse('http://localhost/login'), body: body);
 
     test('decodes a valid object', () async {
-      final model = await readJson(post('{"email":"a@b.c","password":"p"}'), LoginModel.fromJson);
+      final model = await readJson(post('{"email":"a@b.c","password":"p"}'), LoginRequest.fromJson);
       expect(model.email, 'a@b.c');
     });
 
     test('rejects non-object bodies', () {
-      expect(readJson(post('[]'), LoginModel.fromJson), throwsFormatException);
+      expect(readJson(post('[]'), LoginRequest.fromJson), throwsFormatException);
     });
 
     test('rejects bodies with missing fields', () {
-      expect(readJson(post('{"email":"a@b.c"}'), LoginModel.fromJson), throwsFormatException);
+      expect(readJson(post('{"email":"a@b.c"}'), LoginRequest.fromJson), throwsFormatException);
     });
 
     test('rejects malformed JSON', () {
-      expect(readJson(post('{'), LoginModel.fromJson), throwsFormatException);
+      expect(readJson(post('{'), LoginRequest.fromJson), throwsFormatException);
     });
   });
 }

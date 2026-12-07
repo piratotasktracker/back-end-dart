@@ -4,7 +4,7 @@ import '../../data/repository_interface.dart';
 import '../../data/roles/get_roles_repository.dart';
 import '../../db_connection.dart';
 import '../handler_interface.dart';
-import '../../utils/permission_level.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 class GetRoles implements IHandler{
   @override
@@ -14,7 +14,7 @@ class GetRoles implements IHandler{
   }
 
   @override
-  List<ActionPermission> get permissionsList => [];
+  List<Permission> get permissionsList => [];
 
   @override
   IRepository<DBConnection, void> get repository => GetRolesRepository();

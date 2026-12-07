@@ -6,13 +6,12 @@ import 'package:shelf_router/shelf_router.dart';
 import '../../data/repository_interface.dart';
 import '../../data/roles/update_role_repository.dart';
 import '../../db_connection.dart';
-import '../../models/role_model.dart';
 import '../../utils/error_handler.dart';
 import '../../validators/roles/role_validator.dart';
 import '../../validators/validator_interface.dart';
 import '../handler_interface.dart';
 import '../../utils/permission_check_mixin.dart';
-import '../../utils/permission_level.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 class UpdateRole with PermissionCheckMixin implements IPostHandler{
 
@@ -30,7 +29,7 @@ class UpdateRole with PermissionCheckMixin implements IPostHandler{
   }
 
   @override
-  List<ActionPermission> get permissionsList => [ActionPermission.canUpdateRoles];
+  List<Permission> get permissionsList => [Permission.canUpdateRoles];
 
   @override
   IValidator validator = RoleValidator();

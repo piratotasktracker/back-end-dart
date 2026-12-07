@@ -1,7 +1,7 @@
 import 'package:shelf/shelf.dart';
 
 import '../db_connection.dart';
-import '../models/result_models.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 abstract class IRepository<DBConnection, C> {
 
@@ -9,7 +9,7 @@ abstract class IRepository<DBConnection, C> {
     if (credentials is! C) {
       return (
         false,
-        ErrorMessage(result: "Service error: Invalid database connection", statusCode: 500)
+        ApiMessage(result: "Service error: Invalid database connection", statusCode: 500)
       );
     }
     return interact(connection: connection, credentials: credentials, params: params, isBypassed: isBypassed);

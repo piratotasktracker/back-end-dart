@@ -1,50 +1,32 @@
 import 'package:test/test.dart';
 
-import '../bin/models/role_model.dart';
 import '../bin/utils/error_handler.dart';
 import '../bin/utils/permission_check_mixin.dart';
-import '../bin/utils/permission_level.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../bin/utils/role_cache.dart';
 
 class _Checker with PermissionCheckMixin {}
 
-RoleRequest _role({bool isAdmin = false, bool canGetTasks = false}) => RoleRequest(
-      name: 'role',
-      isAdmin: isAdmin,
-      canCreateProjects: false,
-      canUpdateProjects: false,
-      canDeleteProjects: false,
-      canGetProjects: false,
-      canCreateTasks: false,
-      canUpdateTasks: false,
-      canDeleteTasks: false,
-      canGetTasks: canGetTasks,
-      canUpdateUsers: false,
-      canDeleteUsers: false,
-      canGetUsers: false,
-      canCreateRoles: false,
-      canUpdateRoles: false,
-      canDeleteRoles: false,
-      canGetRoles: false,
-    );
+Role _role({bool isAdmin = false, Set<Permission> permissions = const {}}) =>
+    Role(id: 'r1', name: 'role', isAdmin: isAdmin, permissions: permissions);
 
 void main() {
   group('validatePermissions', () {
     final checker = _Checker();
 
     test('admin bypasses every permission', () {
-      expect(checker.validatePermissions(ActionPermission.values, _role(isAdmin: true)), isTrue);
+      expect(checker.validatePermissions(Permission.values, _role(isAdmin: true)), isTrue);
     });
 
     test('granted permission passes without bypass', () {
-      expect(checker.validatePermissions([ActionPermission.canGetTasks], _role(canGetTasks: true)), isFalse);
+      expect(checker.validatePermissions([Permission.canGetTasks], _role(permissions: {Permission.canGetTasks})), isFalse);
     });
 
     test('missing permission is forbidden', () {
       expect(
         () => checker.validatePermissions(
-          [ActionPermission.canGetTasks, ActionPermission.canDeleteTasks],
-          _role(canGetTasks: true),
+          [Permission.canGetTasks, Permission.canDeleteTasks],
+          _role(permissions: {Permission.canGetTasks}),
         ),
         throwsA(isA<UnauthorizedException>()),
       );
@@ -56,7 +38,7 @@ void main() {
     late RoleCache cache;
     late int loads;
 
-    Future<IRoleModel?> load() async {
+    Future<Role?> load() async {
       loads++;
       return _role();
     }

@@ -1,7 +1,7 @@
 import 'package:mongo_dart/mongo_dart.dart';
 import 'package:shelf/shelf.dart';
 
-import '../../models/login_model.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../../models/user_db_model.dart';
 import '../../db_connection.dart';
 import '../../utils/error_handler.dart';
@@ -10,7 +10,7 @@ import '../../utils/password_hasher.dart';
 import '../support/postgres_support.dart';
 import '../repository_interface.dart';
 
-class LoginRepository extends IRepository<DBConnection, LoginModel> {
+class LoginRepository extends IRepository<DBConnection, LoginRequest> {
   LoginRepository(this.jwt);
 
   final JwtProvider jwt;
@@ -18,7 +18,7 @@ class LoginRepository extends IRepository<DBConnection, LoginModel> {
   @override
   Future<(bool, String)> interactMongo({
     required MongoConnection connection, 
-    required LoginModel credentials, 
+    required LoginRequest credentials, 
     Request? params,
     required bool isBypassed,
   }) async {
@@ -37,7 +37,7 @@ class LoginRepository extends IRepository<DBConnection, LoginModel> {
   @override
   Future<(bool, String)> interactPostgre({
     required PostgreConnection connection,
-    required LoginModel credentials,
+    required LoginRequest credentials,
     Request? params,
     required bool isBypassed,
   }) async {

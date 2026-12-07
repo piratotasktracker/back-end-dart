@@ -5,14 +5,14 @@ import '../data/support/postgres_support.dart';
 import '../db_connection.dart';
 import '../models/role_model.dart';
 import 'error_handler.dart';
-import 'permission_level.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import 'role_cache.dart';
 
 mixin PermissionCheckMixin {
   /// Throws [UnauthorizedException] when the caller's role lacks a permission.
   /// Returns true for admins, whose queries are not scoped to their own data.
   Future<bool> checkPermissions({
-    required List<ActionPermission> permissionsList,
+    required List<Permission> permissionsList,
     required DBConnection connection,
     required Request params,
   }) async {
@@ -27,45 +27,25 @@ mixin PermissionCheckMixin {
     return validatePermissions(permissionsList, role);
   }
 
-  Future<IRoleModel?> _loadRole(DBConnection connection, String roleId) async {
+  Future<Role?> _loadRole(DBConnection connection, String roleId) async {
     return switch (connection) {
       MongoConnection() => await connection.roles
           .findOne(where.eq('_id', ObjectId.fromHexString(roleId)))
-          .then((raw) => raw == null ? null : RoleMongoModel.fromJson(raw)),
+          .then((raw) => raw == null ? null : roleFromMongo(raw)),
       PostgreConnection() => await connection.db
           .query('SELECT * FROM roles WHERE id = @id', {'id': parseId(roleId)})
-          .then((rows) => rows.isEmpty ? null : RolePostgreModel.fromJson(rows.first.toColumnMap())),
+          .then((rows) => rows.isEmpty ? null : roleFromRow(rows.first.toColumnMap())),
       _ => throw UnimplementedError(),
     };
   }
 
-  bool validatePermissions(List<ActionPermission> permissionsList, IRoleModel role) {
+  bool validatePermissions(List<Permission> permissionsList, Role role) {
     if (role.isAdmin) {
       return true;
     }
-    for (final permission in permissionsList) {
-      if (!_isGranted(permission, role)) {
-        throw const UnauthorizedException('Access forbidden');
-      }
+    if (!permissionsList.every(role.allows)) {
+      throw const UnauthorizedException('Access forbidden');
     }
     return false;
   }
-
-  bool _isGranted(ActionPermission permission, IRoleModel role) => switch (permission) {
-        ActionPermission.canCreateProjects => role.canCreateProjects,
-        ActionPermission.canUpdateProjects => role.canUpdateProjects,
-        ActionPermission.canDeleteProjects => role.canDeleteProjects,
-        ActionPermission.canGetProjects => role.canGetProjects,
-        ActionPermission.canCreateTasks => role.canCreateTasks,
-        ActionPermission.canUpdateTasks => role.canUpdateTasks,
-        ActionPermission.canDeleteTasks => role.canDeleteTasks,
-        ActionPermission.canGetTasks => role.canGetTasks,
-        ActionPermission.canUpdateUsers => role.canUpdateUsers,
-        ActionPermission.canDeleteUsers => role.canDeleteUsers,
-        ActionPermission.canGetUsers => role.canGetUsers,
-        ActionPermission.canCreateRoles => role.canCreateRoles,
-        ActionPermission.canUpdateRoles => role.canUpdateRoles,
-        ActionPermission.canDeleteRoles => role.canDeleteRoles,
-        ActionPermission.canGetRoles => role.canGetRoles,
-      };
 }

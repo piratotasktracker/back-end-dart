@@ -4,7 +4,7 @@ import '../../data/repository_interface.dart';
 import '../../data/users/get_me_repository.dart';
 import '../../db_connection.dart';
 import '../handler_interface.dart';
-import '../../utils/permission_level.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 class GetMe implements IHandler{
   @override
@@ -15,7 +15,7 @@ class GetMe implements IHandler{
   }
 
   @override
-  List<ActionPermission> get permissionsList => [];
+  List<Permission> get permissionsList => [];
 
   @override
   IRepository<DBConnection, String> get repository => GetMeRepository();

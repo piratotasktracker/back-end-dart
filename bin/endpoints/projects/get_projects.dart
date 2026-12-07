@@ -5,7 +5,7 @@ import '../../data/repository_interface.dart';
 import '../../db_connection.dart';
 import '../handler_interface.dart';
 import '../../utils/permission_check_mixin.dart';
-import '../../utils/permission_level.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 class GetProjects with PermissionCheckMixin implements IHandler{
   @override
@@ -16,7 +16,7 @@ class GetProjects with PermissionCheckMixin implements IHandler{
   }
 
   @override
-  List<ActionPermission> get permissionsList => [ActionPermission.canGetProjects];
+  List<Permission> get permissionsList => [Permission.canGetProjects];
 
   @override
   IRepository<DBConnection, void> get repository => GetProjectsRepository();

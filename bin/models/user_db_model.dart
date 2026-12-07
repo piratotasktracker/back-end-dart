@@ -1,109 +1,35 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'package:mongo_dart/mongo_dart.dart';
+import 'package:mongo_dart/mongo_dart.dart' show ObjectId;
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 import '../utils/object_id_converter.dart';
 
 part 'user_db_model.g.dart';
 
-abstract class IUserModel{
-
-  @JsonKey(name: "email")
-  final String email;
-  @JsonKey(name: "avatar")
-  final String? avatar;
-  @JsonKey(name: "full_name")
-  final String fullName;
-  @JsonKey(name: "roleId")
-  final String roleId;
-
-  const IUserModel({
-    required this.avatar,
-    required this.email,
-    required this.fullName,
-    required this.roleId
-  });
-}
-
 @JsonSerializable()
-class UserDBMongo extends IUserModel{
+class UserDBMongo {
   @JsonKey(name: '_id')
   @ObjectIdConverter()
   final String id;
-  @JsonKey(name: "password")
+  final String email;
+  final String? avatar;
+  @JsonKey(name: 'full_name')
+  final String fullName;
+  final String roleId;
   final String password;
 
   const UserDBMongo({
-    required super.avatar,
     required this.id,
-    required super.email,
-    required super.fullName,
+    required this.email,
+    required this.avatar,
+    required this.fullName,
+    required this.roleId,
     required this.password,
-    required super.roleId
   });
 
-  UserResponse toUserResponse(){
-    return UserResponse(
-      avatar: avatar, 
-      id: id, 
-      email: email, 
-      fullName: fullName, 
-      roleId: roleId
-    );
-  }
+  User toUser() => User(id: id, email: email, fullName: fullName, avatar: avatar, roleId: roleId);
 
   factory UserDBMongo.fromJson(Map<String, dynamic> json) => _$UserDBMongoFromJson(json);
 
   Map<String, dynamic> toJson() => _$UserDBMongoToJson(this);
-
 }
-
-@JsonSerializable()
-class UserDBPostgre extends IUserModel{
-  final int id;
-  @JsonKey(name: "password")
-  final String? password;
-
-  const UserDBPostgre({
-    required super.avatar,
-    required this.id,
-    required super.email,
-    required super.fullName,
-    required this.password,
-    required super.roleId
-  });
-
-  UserResponse toUserResponse(){
-    return UserResponse(
-      avatar: avatar, 
-      id: id.toString(), 
-      email: email, 
-      fullName: fullName, 
-      roleId: roleId
-    );
-  }
-
-  factory UserDBPostgre.fromJson(Map<String, dynamic> json) => _$UserDBPostgreFromJson(json);
-
-  Map<String, dynamic> toJson() => _$UserDBPostgreToJson(this);
-
-}
-
-@JsonSerializable()
-class UserResponse extends IUserModel{
-  @JsonKey(name: 'id')
-  final String id;
-
-  const UserResponse({
-    required super.avatar,
-    required this.id,
-    required super.email,
-    required super.fullName,
-    required super.roleId
-  });
-
-  factory UserResponse.fromJson(Map<String, dynamic> json) => _$UserResponseFromJson(json);
-
-  Map<String, dynamic> toJson() => _$UserResponseToJson(this);
-
-}
-

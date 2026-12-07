@@ -7,7 +7,7 @@ import '../../db_connection.dart';
 import '../../utils/error_handler.dart';
 import '../handler_interface.dart';
 import '../../utils/permission_check_mixin.dart';
-import '../../utils/permission_level.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 class DeleteTask with PermissionCheckMixin implements IHandler{
 
@@ -23,7 +23,7 @@ class DeleteTask with PermissionCheckMixin implements IHandler{
   }
 
   @override
-  List<ActionPermission> get permissionsList => [ActionPermission.canDeleteTasks];
+  List<Permission> get permissionsList => [Permission.canDeleteTasks];
 
   @override
   IRepository<DBConnection, String> get repository => DeleteTaskRepository();

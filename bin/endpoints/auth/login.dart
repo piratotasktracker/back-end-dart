@@ -5,10 +5,9 @@ import 'package:shelf/shelf.dart';
 import '../../utils/request_body.dart';
 import '../../data/auth/login_repository.dart';
 import '../../data/repository_interface.dart';
-import '../../models/login_model.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../../db_connection.dart';
 import '../../utils/jwt_provider.dart';
-import '../../utils/permission_level.dart';
 import '../handler_interface.dart';
 import '../../validators/auth/login_validator.dart';
 import '../../validators/validator_interface.dart';
@@ -20,20 +19,20 @@ class Login implements IPostHandler{
 
   @override
   Future<Response> rootHandler(Request req, DBConnection connection) async{
-    final credentials = await readJson(req, LoginModel.fromJson);
+    final credentials = await readJson(req, LoginRequest.fromJson);
     validator.validate(credentials);
     final result = await repository.interact(connection: connection, credentials: credentials, params: req, isBypassed: false);
     return Response.ok(json.encode({'token': result.$2}));
   }
   
   @override
-  List<ActionPermission> get permissionsList => [];
+  List<Permission> get permissionsList => [];
   
   @override
   IValidator validator = LoginValidator();
 
   @override
-  IRepository<DBConnection, LoginModel> get repository => LoginRepository(jwt);
+  IRepository<DBConnection, LoginRequest> get repository => LoginRepository(jwt);
 
   @override
   Handler handler({required DBConnection connection}) {

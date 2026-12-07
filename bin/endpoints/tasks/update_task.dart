@@ -5,14 +5,13 @@ import 'package:shelf_router/shelf_router.dart';
 
 import '../../data/repository_interface.dart';
 import '../../data/tasks/update_task_repository.dart';
-import '../../models/task_model.dart';
 import '../../db_connection.dart';
 import '../../utils/error_handler.dart';
 import '../../validators/trasks/task_validator.dart';
 import '../../validators/validator_interface.dart';
 import '../handler_interface.dart';
 import '../../utils/permission_check_mixin.dart';
-import '../../utils/permission_level.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 class UpdateTask with PermissionCheckMixin implements IPostHandler{
   @override
@@ -22,14 +21,14 @@ class UpdateTask with PermissionCheckMixin implements IPostHandler{
     if (id == null) {
       throw NotFoundException();
     }
-    final credentials = await readJson(req, (body) => TaskRequest.fromJson({...body, 'createdById': req.context['userId']}));
+    final credentials = await readJson(req, TaskRequest.fromJson);
     validator.validate(credentials);
     final result = await repository.interact(connection: connection, credentials: credentials, params: req, isBypassed: isBypassed);
     return Response.ok(result.$2);
   }
 
   @override
-  List<ActionPermission> get permissionsList => [ActionPermission.canUpdateTasks];
+  List<Permission> get permissionsList => [Permission.canUpdateTasks];
 
   @override
   IValidator validator = TaskValidator();

@@ -18,7 +18,7 @@ class GetUsersRepository extends IRepository<DBConnection, void>{
   }) async{
     final usersRaw = await connection.users.find().toList();
     final users = usersRaw.map((user) => UserDBMongo.fromJson(user)).toList();
-    return (true, json.encode(users.map((user) => user.toUserResponse().toJson()).toList()));
+    return (true, json.encode(users.map((user) => user.toUser().toJson()).toList()));
   }
   
 

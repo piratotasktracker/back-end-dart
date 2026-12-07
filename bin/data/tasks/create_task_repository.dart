@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:shelf/shelf.dart';
 
 import '../../db_connection.dart';
-import '../../models/result_models.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../../models/task_model.dart';
 import '../support/postgres_support.dart';
 import 'package:postgres/postgres.dart';
@@ -20,10 +20,10 @@ class CreateTaskRepository extends IRepository<DBConnection, TaskRequest>{
   }) async{
     String now = DateTime.now().toIso8601String();
     final result = await connection.tasks.insertOne(
-      credentials.dbCreate(createdAt: now, updatedAt: now)
+      credentials.mongoCreate(createdById: params!.context['userId'] as String, now: now)
     );
     if(result.isSuccess){
-      return (true, json.encode(SuccessMessage(result: 'Task ${credentials.name} created successfully', statusCode: 200)));
+      return (true, json.encode(ApiMessage(result: 'Task ${credentials.name} created successfully', statusCode: 200)));
     }else{
       throw FormatException();
     }
@@ -48,7 +48,7 @@ class CreateTaskRepository extends IRepository<DBConnection, TaskRequest>{
             'description': credentials.description,
             'status': credentials.status,
             'projectId': parseId(credentials.projectId),
-            'createdById': parseId(credentials.createdById),
+            'createdById': parseId(params?.context['userId'] as String?),
             'assigneeId': parseOptionalId(credentials.assigneeId),
           },
         );
@@ -65,6 +65,6 @@ class CreateTaskRepository extends IRepository<DBConnection, TaskRequest>{
       }
       rethrow;
     }
-    return (true, json.encode(SuccessMessage(result: 'Task ${credentials.name} created successfully', statusCode: 200).toJson()));
+    return (true, json.encode(ApiMessage(result: 'Task ${credentials.name} created successfully', statusCode: 200).toJson()));
   }
 }

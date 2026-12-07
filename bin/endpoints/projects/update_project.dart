@@ -5,14 +5,13 @@ import 'package:shelf_router/shelf_router.dart';
 
 import '../../data/projects/update_project_repository.dart';
 import '../../data/repository_interface.dart';
-import '../../models/project_model.dart';
 import '../../db_connection.dart';
 import '../../utils/error_handler.dart';
 import '../../validators/projects/project_validator.dart';
 import '../../validators/validator_interface.dart';
 import '../handler_interface.dart';
 import '../../utils/permission_check_mixin.dart';
-import '../../utils/permission_level.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 class UpdateProject with PermissionCheckMixin implements IPostHandler{
 
@@ -30,7 +29,7 @@ class UpdateProject with PermissionCheckMixin implements IPostHandler{
   }
 
   @override
-  List<ActionPermission> get permissionsList => [ActionPermission.canUpdateProjects];
+  List<Permission> get permissionsList => [Permission.canUpdateProjects];
 
   @override
   IValidator validator = ProjectValidator();

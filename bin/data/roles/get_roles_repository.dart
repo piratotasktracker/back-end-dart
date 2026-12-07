@@ -17,11 +17,7 @@ class GetRolesRepository extends IRepository<DBConnection, void> {
     required bool isBypassed,
   }) async{
     final result = await connection.roles.find().toList();
-    if(result.isNotEmpty){
-      return (true, json.encode(result.map((project) => RoleMongoModel.fromJson(project).toRoleResponse()).toList()));
-    }else{
-      throw FormatException(); 
-    }
+    return (true, json.encode([for (final role in result) roleFromMongo(role).toJson()]));
   }
 
 
@@ -34,7 +30,7 @@ class GetRolesRepository extends IRepository<DBConnection, void> {
   }) async {
     final rows = await connection.db.query('SELECT * FROM roles ORDER BY id');
     return (true, json.encode([
-      for (final row in rows) RolePostgreModel.fromJson(row.toColumnMap()).toRoleResponse().toJson(),
+      for (final row in rows) roleFromRow(row.toColumnMap()).toJson(),
     ]));
   }
 }

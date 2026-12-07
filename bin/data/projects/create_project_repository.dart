@@ -4,7 +4,7 @@ import 'package:shelf/shelf.dart';
 
 import '../../models/project_model.dart';
 import '../../db_connection.dart';
-import '../../models/result_models.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../support/postgres_support.dart';
 import 'package:postgres/postgres.dart';
 import '../repository_interface.dart';
@@ -20,10 +20,10 @@ class CreateProjectRepository extends IRepository<DBConnection, ProjectRequest>{
   }) async{
     String now = DateTime.now().toIso8601String();
     final result = await connection.projects.insertOne(
-      credentials.dbCreate(createdAt: now, updatedAt: now)
+      credentials.mongoCreate(now)
     );
     if(result.isSuccess){
-      return (true, json.encode(SuccessMessage(result: 'Project ${credentials.name} created successfully', statusCode: 200)));
+      return (true, json.encode(ApiMessage(result: 'Project ${credentials.name} created successfully', statusCode: 200)));
     }else{
       throw FormatException(); 
     }
@@ -53,7 +53,7 @@ class CreateProjectRepository extends IRepository<DBConnection, ProjectRequest>{
         }
         return id;
       });
-      return (true, json.encode(SuccessMessage(
+      return (true, json.encode(ApiMessage(
         result: 'Project ${credentials.name} created successfully with ID: $projectId',
         statusCode: 200,
       ).toJson()));

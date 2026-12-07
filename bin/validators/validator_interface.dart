@@ -1,7 +1,7 @@
-import '../models/result_models.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 abstract class IValidator<T> {
-  (bool, ErrorMessage?) validate(dynamic data) {
+  (bool, ApiMessage?) validate(dynamic data) {
     if (data is! T) {
       return (
         false,
@@ -11,5 +11,5 @@ abstract class IValidator<T> {
     return validateTyped(data);
   }
 
-  (bool, ErrorMessage?) validateTyped(T data);
+  (bool, ApiMessage?) validateTyped(T data);
 }

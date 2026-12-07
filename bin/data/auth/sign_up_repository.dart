@@ -3,8 +3,7 @@ import 'dart:convert';
 import 'package:mongo_dart/mongo_dart.dart';
 import 'package:shelf/shelf.dart';
 
-import '../../models/role_model.dart';
-import '../../models/sign_up_model.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../../db_connection.dart';
 import '../../utils/error_handler.dart';
 import '../../utils/password_hasher.dart';
@@ -12,12 +11,12 @@ import '../support/postgres_support.dart';
 import 'package:postgres/postgres.dart';
 import '../repository_interface.dart';
 
-class SignUpRepository extends IRepository<DBConnection, SignUpModel>{
+class SignUpRepository extends IRepository<DBConnection, SignUpRequest>{
   
   @override
   Future<(bool, String)> interactMongo({
     required MongoConnection connection, 
-    required SignUpModel credentials,
+    required SignUpRequest credentials,
     Request? params,
     required bool isBypassed,
   }) async{
@@ -31,14 +30,14 @@ class SignUpRepository extends IRepository<DBConnection, SignUpModel>{
       if (roleRaw == null) {
         throw FormatException('Unknown role');
       }
-      if (RoleMongoModel.fromJson(roleRaw).isAdmin) {
+      if (roleRaw['isAdmin'] == true) {
         throw UnauthorizedException('Admin role can not be self-assigned');
       }
     }
     await connection.users.insertOne({
       "email": credentials.email,
       "password": await PasswordHasher.hash(credentials.password),
-      "full_name": credentials.full_name,
+      "full_name": credentials.fullName,
       "avatar": credentials.avatar,
       "roleId": roleId
     });
@@ -49,7 +48,7 @@ class SignUpRepository extends IRepository<DBConnection, SignUpModel>{
   @override
   Future<(bool, String)> interactPostgre({
     required PostgreConnection connection,
-    required SignUpModel credentials,
+    required SignUpRequest credentials,
     Request? params,
     required bool isBypassed,
   }) async {
@@ -71,7 +70,7 @@ class SignUpRepository extends IRepository<DBConnection, SignUpModel>{
         {
           'email': credentials.email,
           'password': hashedPassword,
-          'fullName': credentials.full_name ?? '',
+          'fullName': credentials.fullName,
           'avatar': credentials.avatar,
           'role': roleId,
         },

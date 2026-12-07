@@ -5,7 +5,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import '../../db_connection.dart';
-import '../../models/result_models.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../../models/task_model.dart';
 import '../../utils/error_handler.dart';
 import '../support/postgres_support.dart';
@@ -25,7 +25,7 @@ class UpdateTaskRepository extends IRepository<DBConnection, TaskRequest>{
       String now = DateTime.now().toIso8601String();
       var modifier = modify;
       final id = params.params['id'];
-      credentials.dbUpdate(updatedAt: now).forEach((key, value) {
+      credentials.mongoUpdate(now).forEach((key, value) {
         modifier = modifier.set(key, value);
       });
       final result = await connection.tasks.updateOne(
@@ -35,7 +35,7 @@ class UpdateTaskRepository extends IRepository<DBConnection, TaskRequest>{
       if (result.nMatched == 0) {
         throw NotFoundException('Task not found');
       }
-      return (true, json.encode(SuccessMessage(result: 'Task ${credentials.name} updated successfully', statusCode: 200).toJson()));
+      return (true, json.encode(ApiMessage(result: 'Task ${credentials.name} updated successfully', statusCode: 200).toJson()));
     } else{
       throw Exception();
     }
@@ -72,6 +72,6 @@ class UpdateTaskRepository extends IRepository<DBConnection, TaskRequest>{
       }
       rethrow;
     }
-    return (true, json.encode(SuccessMessage(result: 'Task ${credentials.name} updated successfully', statusCode: 200).toJson()));
+    return (true, json.encode(ApiMessage(result: 'Task ${credentials.name} updated successfully', statusCode: 200).toJson()));
   }
 }

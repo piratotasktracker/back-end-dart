@@ -1,11 +1,10 @@
-import '../../models/project_model.dart';
-import '../../models/result_models.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../validator_interface.dart';
 
 class ProjectValidator extends IValidator<ProjectRequest>{
   
   @override
-  (bool, ErrorMessage?) validateTyped(ProjectRequest data) {
+  (bool, ApiMessage?) validateTyped(ProjectRequest data) {
     Map<String, dynamic> messageMap = {};
     if(data.name.isEmpty){
       messageMap["name"] = "Can not be empty";

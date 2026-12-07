@@ -23,7 +23,7 @@ class GetMeRepository extends IRepository<DBConnection, String>{
       throw NotFoundException();
     }
     final user = UserDBMongo.fromJson(userRaw);
-    return (true, json.encode(user.toUserResponse().toJson()));
+    return (true, json.encode(user.toUser().toJson()));
   }
   
 

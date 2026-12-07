@@ -1,5 +1,6 @@
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 import '../endpoints/auth/login.dart';
 import '../endpoints/auth/sign_up.dart';
@@ -56,74 +57,57 @@ class AppRouter{
     //<protected>
 
     //user management
-    router.get(_AppRoutes.users, authorizedPipeline 
+    router.get(ApiRoutes.users, authorizedPipeline 
       .addHandler(GetUsers().handler(connection: connection)));
-    router.get(_AppRoutes.user, authorizedPipeline 
+    router.get(ApiRoutes.user, authorizedPipeline 
       .addHandler(GetUser().handler(connection: connection)));
-    router.get(_AppRoutes.me, authorizedPipeline 
+    router.get(ApiRoutes.me, authorizedPipeline 
       .addHandler(GetMe().handler(connection: connection)));
 
     //project management
-    router.post(_AppRoutes.projects, authorizedPipeline
+    router.post(ApiRoutes.projects, authorizedPipeline
       .addHandler(CreateProject().handler(connection: connection)));
-    router.get(_AppRoutes.projects, authorizedPipeline
+    router.get(ApiRoutes.projects, authorizedPipeline
       .addHandler(GetProjects().handler(connection: connection)));
-    router.get(_AppRoutes.project, authorizedPipeline
+    router.get(ApiRoutes.project, authorizedPipeline
       .addHandler(GetProject().handler(connection: connection)));
-    router.put(_AppRoutes.project, authorizedPipeline
+    router.put(ApiRoutes.project, authorizedPipeline
       .addHandler(UpdateProject().handler(connection: connection)));
-    router.delete(_AppRoutes.project, authorizedPipeline
+    router.delete(ApiRoutes.project, authorizedPipeline
       .addHandler(DeleteProject().handler(connection: connection)));
 
     //task management
-    router.post(_AppRoutes.tasks, authorizedPipeline
+    router.post(ApiRoutes.tasks, authorizedPipeline
       .addHandler(CreateTask().handler(connection: connection)));
-    router.get(_AppRoutes.myTasks, authorizedPipeline
+    router.get(ApiRoutes.myTasks, authorizedPipeline
       .addHandler(GetMyTasks().handler(connection: connection)));
-    router.get(_AppRoutes.task, authorizedPipeline
+    router.get(ApiRoutes.task, authorizedPipeline
       .addHandler(GetTask().handler(connection: connection)));
-    router.get(_AppRoutes.taskByProjectId, authorizedPipeline
+    router.get(ApiRoutes.projectTasks, authorizedPipeline
       .addHandler(GetTasksByProjectId().handler(connection: connection)));
-    router.put(_AppRoutes.task, authorizedPipeline
+    router.put(ApiRoutes.task, authorizedPipeline
       .addHandler(UpdateTask().handler(connection: connection)));
-    router.delete(_AppRoutes.task, authorizedPipeline
+    router.delete(ApiRoutes.task, authorizedPipeline
       .addHandler(DeleteTask().handler(connection: connection)));
 
     //roles management
-    router.post(_AppRoutes.roles, authorizedPipeline
+    router.post(ApiRoutes.roles, authorizedPipeline
       .addHandler(CreateRole().handler(connection: connection)));
-    router.delete(_AppRoutes.role, authorizedPipeline
+    router.delete(ApiRoutes.role, authorizedPipeline
       .addHandler(DeleteRole().handler(connection: connection)));
-    router.put(_AppRoutes.role, authorizedPipeline
+    router.put(ApiRoutes.role, authorizedPipeline
       .addHandler(UpdateRole().handler(connection: connection)));
     //</protected>
     
     //<public>
 
-    router.get(_AppRoutes.checkAlive, unauthorizedPipeline.addHandler(CheckIfAlive.handler(connection: connection)));
-    router.get(_AppRoutes.roles, unauthorizedPipeline
+    router.get(ApiRoutes.health, unauthorizedPipeline.addHandler(CheckIfAlive.handler(connection: connection)));
+    router.get(ApiRoutes.roles, unauthorizedPipeline
       .addHandler(GetRoles().handler(connection: connection)));
-    router.post(_AppRoutes.login, unauthorizedPipeline.addHandler(Login(jwt).handler(connection: connection)));
-    router.post(_AppRoutes.signUp, unauthorizedPipeline.addHandler(SignUp().handler(connection: connection)));
+    router.post(ApiRoutes.login, unauthorizedPipeline.addHandler(Login(jwt).handler(connection: connection)));
+    router.post(ApiRoutes.signUp, unauthorizedPipeline.addHandler(SignUp().handler(connection: connection)));
 
     //</public>
   }
     
-}
-
-class _AppRoutes{
-  static const String checkAlive = '/';
-  static const String users = '/users';
-  static const String user = '/users/<id>';
-  static const String me = '/me';
-  static const String projects = '/projects';
-  static const String project = '/projects/<id>';
-  static const String task = '/tasks/<id>';
-  static const String taskByProjectId = '/projects/<id>/tasks/';
-  static const String tasks = '/tasks';
-  static const String myTasks = '/tasks/me';
-  static const String signUp = '/signUp';
-  static const String login = '/login';
-  static const String roles = '/roles';
-  static const String role = '/roles/<id>';
 }

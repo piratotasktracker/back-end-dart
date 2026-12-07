@@ -38,27 +38,12 @@ class GetTaskRepository extends IRepository<DBConnection, String>{
         ? const <Map<String, dynamic>>[]
         : await connection.tasks.find(where.oneFrom('_id', task.linkedTasks.map(ObjectId.fromHexString).toList())).toList();
     final users = await usersByIds(connection, [task.createdById, task.assigneeId]);
-    final response = task.toTaskResponse(
-      newLinkedTasks: linkedTasksRaw.map(_childFromMongo).toList(),
+    final response = task.toTask(
+      linked: [for (final raw in linkedTasksRaw) TaskDBMongo.fromJson(raw).toSummary()],
       createdBy: users[task.createdById] ?? missingUser(task.createdById),
       assignee: task.assigneeId == null ? null : users[task.assigneeId] ?? missingUser(task.assigneeId!),
     );
     return (true, json.encode(response.toJson()));
-  }
-
-  ChildTaskResponse _childFromMongo(Map<String, dynamic> raw) {
-    final task = TaskDBMongo.fromJson(raw);
-    return ChildTaskResponse(
-      id: task.id,
-      name: task.name,
-      description: task.description,
-      status: task.status,
-      projectId: task.projectId,
-      createdById: task.createdById,
-      assigneeId: task.assigneeId,
-      createdAt: task.createdAt,
-      updatedAt: task.updatedAt,
-    );
   }
 
   @override
