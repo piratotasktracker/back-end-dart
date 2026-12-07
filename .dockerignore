@@ -7,3 +7,5 @@ build/
 .gitignore
 .idea/
 .packages
+.DS_Store
+bin/utils/env.g.dart
