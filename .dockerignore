@@ -8,4 +8,4 @@ build/
 .idea/
 .packages
 .DS_Store
-bin/utils/env.g.dart
+*.g.dart
