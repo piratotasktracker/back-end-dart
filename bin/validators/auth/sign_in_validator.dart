@@ -1,12 +1,11 @@
-import '../../models/result_models.dart';
-import '../../models/sign_up_model.dart';
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 import '../../utils/constants.dart';
 import '../validator_interface.dart';
 
-class SignUpValidator extends IValidator<SignUpModel>{
+class SignUpValidator extends IValidator<SignUpRequest>{
   
   @override
-  (bool, ErrorMessage?) validateTyped(SignUpModel data) {
+  (bool, ApiMessage?) validateTyped(SignUpRequest data) {
     RegExp regex = RegExp(Constants.emailRegEx);
     Map<String, dynamic> messageMap = {};
     if(data.email.isEmpty || !regex.hasMatch(data.email)){
@@ -18,10 +17,7 @@ class SignUpValidator extends IValidator<SignUpModel>{
     if(data.password.isEmpty){
       messageMap["password"]="Can not be empty";
     }
-    if(data.role == null || data.role! > 3){
-      messageMap["role"] = "Can not be empty on higher than 3";
-    }
-    return messageMap.isEmpty ? (true, null) : (false, ErrorMessage(result: messageMap.toString(), statusCode: 400));  
+    return messageMap.isEmpty ? (true, null) : throw FormatException(messageMap.toString());  
   }
 
 }

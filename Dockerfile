@@ -1,22 +1,20 @@
-# Use latest stable channel SDK.
 FROM dart:stable AS build
 
-# Resolve app dependencies.
 WORKDIR /app
 COPY pubspec.* ./
 RUN dart pub get
 
-# Copy app source code (except anything in .dockerignore) and AOT compile app.
+# envied compiles configuration into the binary, so `.env` must be in the
+# build context. It stays in the build stage only.
 COPY . .
-RUN dart compile exe bin/server.dart -o bin/server
+RUN dart run build_runner build --delete-conflicting-outputs \
+ && dart compile exe bin/server.dart -o bin/server
 
-# Build minimal serving image from AOT-compiled `/server`
-# and the pre-built AOT-runtime in the `/runtime/` directory of the base image.
 FROM scratch
 COPY --from=build /runtime/ /
 COPY --from=build /app/bin/server /app/bin/
 COPY swagger.yaml /app/swagger.yaml
 
-# Start server.
-EXPOSE 8080
+WORKDIR /app
+EXPOSE 8081
 CMD ["/app/bin/server"]

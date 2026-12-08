@@ -12,29 +12,28 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    # Placeholder values: envied compiles configuration in, and CI only needs it to build.
     env:
-      MONGO_DB_URI: ${{ secrets.MONGO_DB_URI }}
-      JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
-      DB_TYPE: ${{ secrets.DB_TYPE }}
+      DB_URI: mongodb://localhost:27017/ci
+      DB_TYPE: MONGODB
+      JWT_SECRET_KEY: ci-only-secret
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Set up Dart
-        uses: dart-lang/setup-dart@v1
-
-      - name: Create .env file
-        run: |
-          echo "MONGO_DB_URI=${{ secrets.MONGO_DB_URI }}" > .env
-          echo "JWT_SECRET_KEY=${{ secrets.JWT_SECRET_KEY }}" >> .env
-          echo "DB_TYPE=${{ secrets.DB_TYPE }}" >> .env
+      - uses: dart-lang/setup-dart@v1
 
       - name: Get dependencies
         run: dart pub get
 
-      - name: Run tests
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Analyze
+        run: dart analyze --fatal-warnings
+
+      - name: Test
         run: dart test
 
-      - name: Run Dart backend
-        run: dart run bin/server.dart
+      - name: Compile
+        run: mkdir -p build && dart compile exe bin/server.dart -o build/server

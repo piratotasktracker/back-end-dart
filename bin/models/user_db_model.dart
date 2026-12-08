@@ -1,79 +1,35 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'package:mongo_dart/mongo_dart.dart';
+import 'package:mongo_dart/mongo_dart.dart' show ObjectId;
+import 'package:task_tracker_shared/task_tracker_shared.dart';
 
 import '../utils/object_id_converter.dart';
-import '../utils/permission_level.dart';
 
 part 'user_db_model.g.dart';
 
-abstract class IUserModel{
-
-  @JsonKey(name: "email")
-  final String email;
-  @JsonKey(name: "avatar")
-  final String? avatar;
-  @JsonKey(name: "full_name")
-  final String fullName;
-  @JsonEnum(valueField: "role")
-  final PermissionLevel role;
-
-  const IUserModel({
-    required this.avatar,
-    required this.email,
-    required this.fullName,
-    required this.role
-  });
-}
-
 @JsonSerializable()
-class UserDBModel extends IUserModel{
+class UserDBMongo {
   @JsonKey(name: '_id')
   @ObjectIdConverter()
   final String id;
-  @JsonKey(name: "password")
+  final String email;
+  final String? avatar;
+  @JsonKey(name: 'full_name')
+  final String fullName;
+  final String roleId;
   final String password;
 
-  const UserDBModel({
-    required super.avatar,
+  const UserDBMongo({
     required this.id,
-    required super.email,
-    required super.fullName,
+    required this.email,
+    required this.avatar,
+    required this.fullName,
+    required this.roleId,
     required this.password,
-    required super.role
   });
 
-  UserResponse toUserResponse(){
-    return UserResponse(
-      avatar: avatar, 
-      id: id, 
-      email: email, 
-      fullName: fullName, 
-      role: role
-    );
-  }
+  User toUser() => User(id: id, email: email, fullName: fullName, avatar: avatar, roleId: roleId);
 
-  factory UserDBModel.fromJson(Map<String, dynamic> json) => _$UserDBModelFromJson(json);
+  factory UserDBMongo.fromJson(Map<String, dynamic> json) => _$UserDBMongoFromJson(json);
 
-  Map<String, dynamic> toJson() => _$UserDBModelToJson(this);
-
+  Map<String, dynamic> toJson() => _$UserDBMongoToJson(this);
 }
-
-@JsonSerializable()
-class UserResponse extends IUserModel{
-  @JsonKey(name: 'id')
-  final String id;
-
-  const UserResponse({
-    required super.avatar,
-    required this.id,
-    required super.email,
-    required super.fullName,
-    required super.role
-  });
-
-  factory UserResponse.fromJson(Map<String, dynamic> json) => _$UserResponseFromJson(json);
-
-  Map<String, dynamic> toJson() => _$UserResponseToJson(this);
-
-}
-
